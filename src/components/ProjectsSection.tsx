@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from 'react';
 import { PROJECTS, type ProjectItem } from '../data/portfolio';
 import { ArrowUpRightIcon } from './Icons';
 import { ProjectPlate } from './ProjectPlate';
 
 const NAV_H = 60;
 const REST_RATIO = 0.08;
-const CLIP_DELAY_MS = 0;
 
 function MysteryScramble() {
   const GLYPHS = '░▒▓█#?=/_:*+·0123456789ABCDEF';
@@ -51,59 +50,95 @@ function ProjectMedia({
   project,
   isActive,
   eager,
+  preloadMode,
 }: {
   project: ProjectItem;
   isActive: boolean;
   eager?: boolean;
+  preloadMode?: 'auto' | 'metadata' | 'none';
 }) {
-  const hostRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [shouldLoad, setShouldLoad] = useState(Boolean(eager));
+  const cancelledRef = useRef(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
 
   const wantPlayback = isActive || isHovered;
 
-  useEffect(() => {
-    if (!project.video) return;
+  const tryPlay = useCallback((restart = false) => {
+    const vid = videoRef.current;
+    if (!vid || !project.video) return;
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+
+    // Enforce muted/playsinline DOM attributes directly for iOS Safari & Android Chrome
+    vid.muted = true;
+    vid.defaultMuted = true;
+    vid.playsInline = true;
+    vid.setAttribute('muted', '');
+    vid.setAttribute('playsinline', '');
+    vid.setAttribute('webkit-playsinline', '');
+
+    if (restart) {
+      try {
+        vid.currentTime = 0;
+      } catch {
+        // Ignore seek errors before metadata loads
+      }
+    }
+
+    const p = vid.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        if (!cancelledRef.current) setIsPlaying(true);
+      }).catch(() => {
+        // Low Power Mode or strict mobile autoplay gate; retry on next interaction
+      });
+    }
+  }, [project.video]);
+
+  useEffect(() => {
+    const vid = videoRef.current;
+    cancelledRef.current = false;
+    if (!vid || !project.video) return;
+
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     if (reduced || !wantPlayback) {
+      cancelledRef.current = true;
       setIsPlaying(false);
       setProgress(0);
-      const vid = videoRef.current;
-      if (vid) {
-        vid.pause();
+      vid.pause();
+      try {
         vid.currentTime = 0;
+      } catch {
+        // Ignore seek errors before metadata loads
       }
       return;
     }
 
-    setShouldLoad(true);
-    const startPlay = () => {
-      const vid = videoRef.current;
-      if (!vid) return;
-      vid.currentTime = 0;
-      vid.play().catch(() => {});
+    tryPlay();
+
+    return () => {
+      cancelledRef.current = true;
     };
+  }, [project.video, wantPlayback, tryPlay]);
 
-    if (CLIP_DELAY_MS === 0) {
-      startPlay();
-      return;
-    }
-    const timer = window.setTimeout(startPlay, CLIP_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [project.video, wantPlayback]);
-
-  // Also trigger playback once video element mounts immediately
+  // Keep retry listener active until playback actually starts (helps iOS Low Power Mode & slow cellular)
   useEffect(() => {
-    if (!shouldLoad || !wantPlayback) return;
-    const vid = videoRef.current;
-    if (!vid) return;
-    vid.play().catch(() => {});
-  }, [shouldLoad, wantPlayback]);
+    if (!project.video || !wantPlayback || isPlaying) return;
+    const onUnlock = () => tryPlay();
+    window.addEventListener('touchstart', onUnlock, { passive: true });
+    window.addEventListener('pointerdown', onUnlock, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', onUnlock);
+      window.removeEventListener('pointerdown', onUnlock);
+    };
+  }, [project.video, wantPlayback, isPlaying, tryPlay]);
 
   if (!project.image) {
     return <ProjectPlate project={project} />;
@@ -111,10 +146,10 @@ function ProjectMedia({
 
   return (
     <div
-      ref={hostRef}
       className="work-media__frame"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
+      onClick={() => tryPlay(isPlaying)}
     >
       <img
         src={project.image}
@@ -124,22 +159,29 @@ function ProjectMedia({
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"
       />
-      {project.video && shouldLoad && (
+      {project.video && (
         <video
           ref={videoRef}
           className={`work-media__video${isPlaying ? ' is-playing' : ''}`}
           src={project.video}
+          poster={project.image}
           muted
           loop
           playsInline
-          autoPlay
-          preload="auto"
+          autoPlay={wantPlayback}
+          preload={preloadMode ?? (eager || isActive ? 'auto' : 'metadata')}
           aria-hidden="true"
+          onCanPlay={() => {
+            if (wantPlayback && !isPlaying) tryPlay();
+          }}
           onPlaying={() => {
-            if (wantPlayback) setIsPlaying(true);
+            if (wantPlayback && !cancelledRef.current) setIsPlaying(true);
           }}
           onTimeUpdate={(e) => {
             const v = e.currentTarget;
+            if (wantPlayback && !cancelledRef.current && v.currentTime > 0.02 && !isPlaying) {
+              setIsPlaying(true);
+            }
             if (v.duration > 0) setProgress(v.currentTime / v.duration);
           }}
         />
@@ -153,79 +195,17 @@ function ProjectMedia({
   );
 }
 
-function MobileProjectCard({ project }: { project: ProjectItem }) {
-  const cardRef = useRef<HTMLElement | null>(null);
-  const [inView, setInView] = useState(false);
-
-  useEffect(() => {
-    const el = cardRef.current;
-    if (!el || !project.video || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting && entry.intersectionRatio >= 0.55),
-      { threshold: [0, 0.55, 0.9] }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [project.video]);
-
-  return (
-    <article ref={cardRef} className="work-mobile__card">
-      <div className="work-mobile__media">
-        <ProjectMedia project={project} isActive={inView} />
-      </div>
-      <div className="work-mobile__body">
-        <div className="work-mobile__title-row">
-          <span className="mono work-mobile__num">{project.ordinal}</span>
-          <h3 className="work-mobile__title">{project.name}</h3>
-        </div>
-        {project.id === 'coming-soon' ? (
-          <MysteryScramble />
-        ) : (
-          project.description && (
-            <p className="work-mobile__desc">{project.description}</p>
-          )
-        )}
-        {(project.stack || project.githubUrl || project.secondaryUrl) && (
-          <div className="work-mobile__foot">
-            {project.stack && <span className="work-copy__stack">{project.stack}</span>}
-            <div className="work-copy__links">
-              {project.githubUrl && (
-                <a
-                  href={project.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="u-link u-link--light"
-                >
-                  <span>Source</span>
-                  <ArrowUpRightIcon />
-                </a>
-              )}
-              {project.secondaryUrl && (
-                <a
-                  href={project.secondaryUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="u-link u-link--light"
-                >
-                  <span>{project.secondaryLabel}</span>
-                  <ArrowUpRightIcon />
-                </a>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-    </article>
-  );
-}
-
 export function ProjectsSection() {
   const runwayRef = useRef<HTMLDivElement | null>(null);
+  const mobileRunwayRef = useRef<HTMLDivElement | null>(null);
+  const mobileStripRef = useRef<HTMLDivElement | null>(null);
+  const mobilePillRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
   const rowRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const pinUntilRef = useRef(0);
+  const pinRef = useRef<{ targetY: number; expiresAt: number } | null>(null);
   const dismissedRef = useRef(false);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== 'undefined' && window.innerWidth <= 900
@@ -233,8 +213,9 @@ export function ProjectsSection() {
   const [isOpen, setIsOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
   const [prevIdx, setPrevIdx] = useState(-1);
+  const [scrollRatio, setScrollRatio] = useState(0);
 
-  // Track breakpoint cleanly so hidden desktop/mobile <img> isn't double-fetched
+  // Track breakpoint cleanly so hidden desktop/mobile media isn't double-rendered
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 900px)');
     const sync = () => setIsMobile(mq.matches);
@@ -243,7 +224,7 @@ export function ProjectsSection() {
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  // Batched Range measurement (zero inline-style layout thrash!)
+  // Batched Range measurement for centered desktop resting index
   const updateRestCenter = useCallback(() => {
     const stage = stageRef.current;
     const list = listRef.current;
@@ -272,26 +253,45 @@ export function ProjectsSection() {
     stage.style.setProperty('--rest-x', `${targetX}px`);
   }, [isMobile, isOpen]);
 
-  // Native sticky scroll runway -> resting -> 01 -> 06 smoothly
+  // Unified native sticky scroll runway for BOTH desktop AND mobile!
   useEffect(() => {
-    if (isMobile) return;
     let rafId = 0;
 
     const cancelPin = () => {
-      pinUntilRef.current = 0;
+      pinRef.current = null;
     };
 
     const syncFromScroll = () => {
       rafId = 0;
-      const runway = runwayRef.current;
+      const runway = isMobile ? mobileRunwayRef.current : runwayRef.current;
       if (!runway) return;
 
       const rect = runway.getBoundingClientRect();
       const totalTravel = Math.max(1, runway.offsetHeight - (window.innerHeight - NAV_H));
       const scrolled = NAV_H - rect.top;
       const ratio = Math.min(1, Math.max(0, scrolled / totalTravel));
+      setScrollRatio(ratio);
 
-      if (performance.now() < pinUntilRef.current) return;
+      const pin = pinRef.current;
+      if (pin) {
+        if (Math.abs(window.scrollY - pin.targetY) < 24 || performance.now() >= pin.expiresAt) {
+          pinRef.current = null;
+        }
+        return;
+      }
+
+      if (isMobile) {
+        const mapped = Math.min(
+          PROJECTS.length - 1,
+          Math.max(0, Math.floor(ratio * PROJECTS.length))
+        );
+        setIsOpen(true);
+        setActiveIdx((cur) => {
+          if (cur !== mapped) setPrevIdx(cur);
+          return mapped;
+        });
+        return;
+      }
 
       if (scrolled < -20) {
         dismissedRef.current = false;
@@ -331,15 +331,27 @@ export function ProjectsSection() {
 
     syncFromScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scrollend', cancelPin, { passive: true });
     window.addEventListener('wheel', cancelPin, { passive: true });
     window.addEventListener('touchstart', cancelPin, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('scrollend', cancelPin);
       window.removeEventListener('wheel', cancelPin);
       window.removeEventListener('touchstart', cancelPin);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [isMobile]);
+
+  // Auto-center active pill in mobile horizontal strip as user scrolls
+  useEffect(() => {
+    if (!isMobile) return;
+    const strip = mobileStripRef.current;
+    const pill = mobilePillRefs.current[activeIdx];
+    if (!strip || !pill) return;
+    const targetLeft = pill.offsetLeft - (strip.clientWidth - pill.offsetWidth) / 2;
+    strip.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+  }, [isMobile, activeIdx]);
 
   useEffect(() => {
     if (isMobile) return;
@@ -376,17 +388,22 @@ export function ProjectsSection() {
       rowRefs.current[clamped]?.focus({ preventScroll: true });
     }
 
-    const runway = runwayRef.current;
-    if (runway && !isMobile) {
-      pinUntilRef.current = performance.now() + 750;
+    const runway = isMobile ? mobileRunwayRef.current : runwayRef.current;
+    if (runway) {
       const totalTravel = Math.max(1, runway.offsetHeight - (window.innerHeight - NAV_H));
       const bandCenter = (clamped + 0.5) / PROJECTS.length;
-      const targetRatio = REST_RATIO + bandCenter * (1 - REST_RATIO);
+      const targetRatio = isMobile
+        ? bandCenter
+        : REST_RATIO + bandCenter * (1 - REST_RATIO);
+      setScrollRatio(targetRatio);
       const runwayTop = runway.getBoundingClientRect().top + window.scrollY - NAV_H;
+      const targetY = Math.round(runwayTop + targetRatio * totalTravel);
       const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const useInstant = prefersReduced || (isMobile && Math.abs(targetY - window.scrollY) > 900);
+      pinRef.current = useInstant ? null : { targetY, expiresAt: performance.now() + 1800 };
       window.scrollTo({
-        top: Math.round(runwayTop + targetRatio * totalTravel),
-        behavior: prefersReduced ? 'auto' : 'smooth',
+        top: targetY,
+        behavior: useInstant ? ('instant' as ScrollBehavior) : 'smooth',
       });
     }
   };
@@ -406,6 +423,24 @@ export function ProjectsSection() {
     } else if (e.key === 'Escape') {
       dismissedRef.current = true;
       setIsOpen(false);
+    }
+  };
+
+  const onMobileTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    const t = e.touches[0];
+    touchStartRef.current = t ? { x: t.clientX, y: t.clientY } : null;
+  };
+
+  const onMobileTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
+    if (!touchStartRef.current) return;
+    const t = e.changedTouches[0];
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      selectProject(dx < 0 ? activeIdx + 1 : activeIdx - 1);
     }
   };
 
@@ -556,12 +591,141 @@ export function ProjectsSection() {
           </div>
         </div>
       ) : (
-        <div className="work-mobile">
-          <h2 className="work-mobile__heading">Selected work</h2>
-          <div className="work-mobile__list">
-            {PROJECTS.map((project) => (
-              <MobileProjectCard key={project.id} project={project} />
-            ))}
+        /* Mobile Sticky Scroll-Wheel Showcase (vertical scroll + swipe + tap pills) */
+        <div className="work-m-runway" ref={mobileRunwayRef}>
+          <div className="work-m-stage">
+            <div className="work-m-head">
+              <h2 className="work-m-heading">Selected work</h2>
+              <span className="work-m-counter mono">
+                {String(activeIdx + 1).padStart(2, '0')} / {String(PROJECTS.length).padStart(2, '0')}
+              </span>
+            </div>
+
+            <div className="work-m-progress" aria-hidden="true">
+              <i style={{ transform: `scaleX(${Math.max(1 / PROJECTS.length, scrollRatio)})` }} />
+            </div>
+
+            <div
+              ref={mobileStripRef}
+              className="work-m-strip"
+              role="tablist"
+              aria-label="Projects"
+            >
+              {PROJECTS.map((project, i) => {
+                const isCurrent = i === activeIdx;
+                return (
+                  <button
+                    key={project.id}
+                    ref={(el) => {
+                      mobilePillRefs.current[i] = el;
+                    }}
+                    type="button"
+                    role="tab"
+                    aria-selected={isCurrent}
+                    className={`work-m-pill${isCurrent ? ' is-active' : ''}`}
+                    onClick={() => selectProject(i)}
+                  >
+                    <span className="mono">{project.ordinal}</span>
+                    <span>{project.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              className={`work-m-card${activeProject.id === 'coming-soon' ? ' is-mystery' : ''}`}
+              onTouchStart={onMobileTouchStart}
+              onTouchEnd={onMobileTouchEnd}
+            >
+              <div className="work-m-media">
+                {PROJECTS.map((project, i) => {
+                  const active = i === activeIdx;
+                  const prev = i === prevIdx && i !== activeIdx;
+                  return (
+                    <div
+                      key={project.id}
+                      className={`work-media__layer${active ? ' is-active' : ''}${prev ? ' is-prev' : ''}`}
+                      aria-hidden={!active}
+                    >
+                      <ProjectMedia
+                        project={project}
+                        isActive={active}
+                        eager={i < 2 || Math.abs(i - activeIdx) <= 1}
+                        preloadMode={
+                          active
+                            ? 'auto'
+                            : Math.abs(i - activeIdx) <= 1
+                              ? 'metadata'
+                              : 'none'
+                        }
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="work-m-copy">
+                {PROJECTS.map((project, i) => {
+                  const active = i === activeIdx;
+                  const prev = i === prevIdx && i !== activeIdx;
+                  const tabIdx = active ? undefined : -1;
+                  return (
+                    <article
+                      key={project.id}
+                      className={`work-m-copy__layer${active ? ' is-active' : ''}${prev ? ' is-prev' : ''}`}
+                      aria-hidden={!active}
+                    >
+                      <div>
+                        <h3 className="work-m-title">{project.name}</h3>
+                        {project.id === 'coming-soon' ? (
+                          <MysteryScramble />
+                        ) : (
+                          project.description && (
+                            <p className="work-m-desc">{project.description}</p>
+                          )
+                        )}
+                      </div>
+
+                      {(project.stack || project.githubUrl || project.secondaryUrl) && (
+                        <div className="work-m-foot">
+                          {project.stack && <span className="work-copy__stack">{project.stack}</span>}
+                          <div className="work-copy__links">
+                            {project.githubUrl && (
+                              <a
+                                href={project.githubUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="u-link u-link--light"
+                                tabIndex={tabIdx}
+                              >
+                                <span>Source</span>
+                                <ArrowUpRightIcon />
+                              </a>
+                            )}
+                            {project.secondaryUrl && (
+                              <a
+                                href={project.secondaryUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="u-link u-link--light"
+                                tabIndex={tabIdx}
+                              >
+                                <span>{project.secondaryLabel}</span>
+                                <ArrowUpRightIcon />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="work-m-hint mono" aria-hidden="true">
+              Scroll or swipe to browse · tap to replay
+            </div>
           </div>
         </div>
       )}
