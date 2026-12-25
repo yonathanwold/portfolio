@@ -198,6 +198,7 @@ function ProjectMedia({
 export function ProjectsSection() {
   const runwayRef = useRef<HTMLDivElement | null>(null);
   const mobileRunwayRef = useRef<HTMLDivElement | null>(null);
+  const mobileStageRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
   const rowRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -264,8 +265,11 @@ export function ProjectsSection() {
       const runway = isMobile ? mobileRunwayRef.current : runwayRef.current;
       if (!runway) return;
 
+      const stageH = isMobile && mobileStageRef.current
+        ? mobileStageRef.current.offsetHeight
+        : window.innerHeight - NAV_H;
       const rect = runway.getBoundingClientRect();
-      const totalTravel = Math.max(1, runway.offsetHeight - (window.innerHeight - NAV_H));
+      const totalTravel = Math.max(1, runway.offsetHeight - stageH);
       const scrolled = NAV_H - rect.top;
       const ratio = Math.min(1, Math.max(0, scrolled / totalTravel));
       setScrollRatio(ratio);
@@ -365,14 +369,17 @@ export function ProjectsSection() {
 
     const runway = isMobile ? mobileRunwayRef.current : runwayRef.current;
     if (runway) {
-      const totalTravel = Math.max(1, runway.offsetHeight - (window.innerHeight - NAV_H));
+      const stageH = isMobile && mobileStageRef.current
+        ? mobileStageRef.current.offsetHeight
+        : window.innerHeight - NAV_H;
+      const totalTravel = Math.max(1, runway.offsetHeight - stageH);
       const bandCenter = (clamped + 0.5) / PROJECTS.length;
       const targetRatio = REST_RATIO + bandCenter * (1 - REST_RATIO);
       setScrollRatio(targetRatio);
       const runwayTop = runway.getBoundingClientRect().top + window.scrollY - NAV_H;
       const targetY = Math.round(runwayTop + targetRatio * totalTravel);
       const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const useInstant = prefersReduced || (isMobile && Math.abs(targetY - window.scrollY) > 900);
+      const useInstant = prefersReduced || (isMobile && Math.abs(clamped - activeIdx) > 1);
       pinRef.current = useInstant ? null : { targetY, expiresAt: performance.now() + 1800 };
       window.scrollTo({
         top: targetY,
@@ -564,18 +571,35 @@ export function ProjectsSection() {
           </div>
         </div>
       ) : (
-        /* Mobile Sticky Index-to-Card Showcase (desktop's signature vertical list, thumb-friendly) */
+        /* Mobile Sticky Index-to-Card Showcase (true CSS Grid — zero overlap possible at any height) */
         <div className="work-m-runway" ref={mobileRunwayRef}>
-          <div className={`work-m-stage${isOpen ? ' is-open' : ''}`}>
-            <div className="work-m-head">
-              <h2 className="work-m-heading">Selected work</h2>
-              <span className="work-m-counter mono" aria-hidden={!isOpen}>
-                {String(activeIdx + 1).padStart(2, '0')} / {String(PROJECTS.length).padStart(2, '0')}
-              </span>
-            </div>
+          <div className="work-m-snaps" aria-hidden="true">
+            <span className="work-m-snap" style={{ top: '0px' }} />
+            {PROJECTS.map((project, i) => {
+              const bandCenter = (i + 0.5) / PROJECTS.length;
+              const snapRatio = REST_RATIO + bandCenter * (1 - REST_RATIO);
+              return (
+                <span
+                  key={project.id}
+                  className="work-m-snap"
+                  style={{ top: `calc((100% - (100svh - ${NAV_H}px)) * ${snapRatio.toFixed(4)})` }}
+                />
+              );
+            })}
+          </div>
 
-            <div className="work-m-progress" aria-hidden="true">
-              <i style={{ transform: `scaleX(${isOpen ? Math.max(1 / PROJECTS.length, scrollRatio) : 0})` }} />
+          <div ref={mobileStageRef} className={`work-m-stage${isOpen ? ' is-open' : ''}`}>
+            <div className="work-m-top">
+              <div className="work-m-head">
+                <h2 className="work-m-heading">Selected work</h2>
+                <span className="work-m-counter mono" aria-hidden={!isOpen}>
+                  {String(activeIdx + 1).padStart(2, '0')} / {String(PROJECTS.length).padStart(2, '0')}
+                </span>
+              </div>
+
+              <div className="work-m-progress" aria-hidden="true">
+                <i style={{ transform: `scaleX(${isOpen ? Math.max(1 / PROJECTS.length, scrollRatio) : 0})` }} />
+              </div>
             </div>
 
             <div className="work-m-card-slot">
@@ -627,8 +651,8 @@ export function ProjectsSection() {
                           {project.id === 'coming-soon' ? (
                             <MysteryScramble />
                           ) : (
-                            project.description && (
-                              <p className="work-m-desc">{project.description}</p>
+                            project.short && (
+                              <p className="work-m-desc">{project.short}</p>
                             )
                           )}
                         </div>
@@ -671,30 +695,32 @@ export function ProjectsSection() {
               </div>
             </div>
 
-            <ul className="work-m-list" aria-label="Projects" onKeyDown={handleListKeyDown}>
-              {PROJECTS.map((project, i) => {
-                const isCurrent = isOpen && i === activeIdx;
-                return (
-                  <li key={project.id}>
-                    <button
-                      ref={(el) => {
-                        rowRefs.current[i] = el;
-                      }}
-                      type="button"
-                      className="work-m-row"
-                      aria-current={isCurrent ? 'true' : undefined}
-                      onClick={() => selectProject(i)}
-                    >
-                      <span className="work-m-row__num mono">{project.ordinal}</span>
-                      <span className="work-m-row__name">{project.name}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="work-m-list-slot">
+              <ul className="work-m-list" aria-label="Projects" onKeyDown={handleListKeyDown}>
+                {PROJECTS.map((project, i) => {
+                  const isCurrent = isOpen && i === activeIdx;
+                  return (
+                    <li key={project.id}>
+                      <button
+                        ref={(el) => {
+                          rowRefs.current[i] = el;
+                        }}
+                        type="button"
+                        className="work-m-row"
+                        aria-current={isCurrent ? 'true' : undefined}
+                        onClick={() => selectProject(i)}
+                      >
+                        <span className="work-m-row__num mono">{project.ordinal}</span>
+                        <span className="work-m-row__name">{project.name}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
 
             <div className="work-m-hint mono" aria-hidden="true">
-              {isOpen ? 'Scroll or swipe card · tap any title' : 'Scroll or tap a project to inspect'}
+              {isOpen ? 'Swipe card or tap any title' : 'Scroll or tap a project to inspect'}
             </div>
           </div>
         </div>
