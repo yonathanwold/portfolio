@@ -1,0 +1,22 @@
+# Dependencies & build output
+node_modules/
+dist/
+dist-showcases/
+.vite/
+
+# Local design iterations & scratch artifacts
+.impeccable/
+archive/
+concepts/
+mockups/
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log
