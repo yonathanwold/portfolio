@@ -198,8 +198,6 @@ function ProjectMedia({
 export function ProjectsSection() {
   const runwayRef = useRef<HTMLDivElement | null>(null);
   const mobileRunwayRef = useRef<HTMLDivElement | null>(null);
-  const mobileStripRef = useRef<HTMLDivElement | null>(null);
-  const mobilePillRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
   const rowRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -280,19 +278,6 @@ export function ProjectsSection() {
         return;
       }
 
-      if (isMobile) {
-        const mapped = Math.min(
-          PROJECTS.length - 1,
-          Math.max(0, Math.floor(ratio * PROJECTS.length))
-        );
-        setIsOpen(true);
-        setActiveIdx((cur) => {
-          if (cur !== mapped) setPrevIdx(cur);
-          return mapped;
-        });
-        return;
-      }
-
       if (scrolled < -20) {
         dismissedRef.current = false;
         setIsOpen(false);
@@ -343,16 +328,6 @@ export function ProjectsSection() {
     };
   }, [isMobile]);
 
-  // Auto-center active pill in mobile horizontal strip as user scrolls
-  useEffect(() => {
-    if (!isMobile) return;
-    const strip = mobileStripRef.current;
-    const pill = mobilePillRefs.current[activeIdx];
-    if (!strip || !pill) return;
-    const targetLeft = pill.offsetLeft - (strip.clientWidth - pill.offsetWidth) / 2;
-    strip.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
-  }, [isMobile, activeIdx]);
-
   useEffect(() => {
     if (isMobile) return;
     let resizeTimer = 0;
@@ -392,9 +367,7 @@ export function ProjectsSection() {
     if (runway) {
       const totalTravel = Math.max(1, runway.offsetHeight - (window.innerHeight - NAV_H));
       const bandCenter = (clamped + 0.5) / PROJECTS.length;
-      const targetRatio = isMobile
-        ? bandCenter
-        : REST_RATIO + bandCenter * (1 - REST_RATIO);
+      const targetRatio = REST_RATIO + bandCenter * (1 - REST_RATIO);
       setScrollRatio(targetRatio);
       const runwayTop = runway.getBoundingClientRect().top + window.scrollY - NAV_H;
       const targetY = Math.round(runwayTop + targetRatio * totalTravel);
@@ -591,140 +564,137 @@ export function ProjectsSection() {
           </div>
         </div>
       ) : (
-        /* Mobile Sticky Scroll-Wheel Showcase (vertical scroll + swipe + tap pills) */
+        /* Mobile Sticky Index-to-Card Showcase (desktop's signature vertical list, thumb-friendly) */
         <div className="work-m-runway" ref={mobileRunwayRef}>
-          <div className="work-m-stage">
+          <div className={`work-m-stage${isOpen ? ' is-open' : ''}`}>
             <div className="work-m-head">
               <h2 className="work-m-heading">Selected work</h2>
-              <span className="work-m-counter mono">
+              <span className="work-m-counter mono" aria-hidden={!isOpen}>
                 {String(activeIdx + 1).padStart(2, '0')} / {String(PROJECTS.length).padStart(2, '0')}
               </span>
             </div>
 
             <div className="work-m-progress" aria-hidden="true">
-              <i style={{ transform: `scaleX(${Math.max(1 / PROJECTS.length, scrollRatio)})` }} />
+              <i style={{ transform: `scaleX(${isOpen ? Math.max(1 / PROJECTS.length, scrollRatio) : 0})` }} />
             </div>
 
-            <div
-              ref={mobileStripRef}
-              className="work-m-strip"
-              role="tablist"
-              aria-label="Projects"
-            >
+            <div className="work-m-card-slot">
+              <div
+                className={`work-m-card${activeProject.id === 'coming-soon' ? ' is-mystery' : ''}`}
+                onTouchStart={onMobileTouchStart}
+                onTouchEnd={onMobileTouchEnd}
+              >
+                <div className="work-m-media">
+                  {PROJECTS.map((project, i) => {
+                    const active = i === activeIdx;
+                    const prev = i === prevIdx && i !== activeIdx;
+                    return (
+                      <div
+                        key={project.id}
+                        className={`work-media__layer${active ? ' is-active' : ''}${prev ? ' is-prev' : ''}`}
+                        aria-hidden={!active}
+                      >
+                        <ProjectMedia
+                          project={project}
+                          isActive={isOpen && active}
+                          eager={i < 2 || Math.abs(i - activeIdx) <= 1}
+                          preloadMode={
+                            active
+                              ? 'auto'
+                              : Math.abs(i - activeIdx) <= 1
+                                ? 'metadata'
+                                : 'none'
+                          }
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="work-m-copy">
+                  {PROJECTS.map((project, i) => {
+                    const active = i === activeIdx;
+                    const prev = i === prevIdx && i !== activeIdx;
+                    const tabIdx = active && isOpen ? undefined : -1;
+                    return (
+                      <article
+                        key={project.id}
+                        className={`work-m-copy__layer${active ? ' is-active' : ''}${prev ? ' is-prev' : ''}`}
+                        aria-hidden={!active}
+                      >
+                        <div>
+                          <h3 className="work-m-title">{project.name}</h3>
+                          {project.id === 'coming-soon' ? (
+                            <MysteryScramble />
+                          ) : (
+                            project.description && (
+                              <p className="work-m-desc">{project.description}</p>
+                            )
+                          )}
+                        </div>
+
+                        {(project.stack || project.githubUrl || project.secondaryUrl) && (
+                          <div className="work-m-foot">
+                            {project.stack && <span className="work-copy__stack">{project.stack}</span>}
+                            <div className="work-copy__links">
+                              {project.githubUrl && (
+                                <a
+                                  href={project.githubUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="u-link u-link--light"
+                                  tabIndex={tabIdx}
+                                >
+                                  <span>Source</span>
+                                  <ArrowUpRightIcon />
+                                </a>
+                              )}
+                              {project.secondaryUrl && (
+                                <a
+                                  href={project.secondaryUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="u-link u-link--light"
+                                  tabIndex={tabIdx}
+                                >
+                                  <span>{project.secondaryLabel}</span>
+                                  <ArrowUpRightIcon />
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <ul className="work-m-list" aria-label="Projects" onKeyDown={handleListKeyDown}>
               {PROJECTS.map((project, i) => {
-                const isCurrent = i === activeIdx;
+                const isCurrent = isOpen && i === activeIdx;
                 return (
-                  <button
-                    key={project.id}
-                    ref={(el) => {
-                      mobilePillRefs.current[i] = el;
-                    }}
-                    type="button"
-                    role="tab"
-                    aria-selected={isCurrent}
-                    className={`work-m-pill${isCurrent ? ' is-active' : ''}`}
-                    onClick={() => selectProject(i)}
-                  >
-                    <span className="mono">{project.ordinal}</span>
-                    <span>{project.name}</span>
-                  </button>
+                  <li key={project.id}>
+                    <button
+                      ref={(el) => {
+                        rowRefs.current[i] = el;
+                      }}
+                      type="button"
+                      className="work-m-row"
+                      aria-current={isCurrent ? 'true' : undefined}
+                      onClick={() => selectProject(i)}
+                    >
+                      <span className="work-m-row__num mono">{project.ordinal}</span>
+                      <span className="work-m-row__name">{project.name}</span>
+                    </button>
+                  </li>
                 );
               })}
-            </div>
-
-            <div
-              className={`work-m-card${activeProject.id === 'coming-soon' ? ' is-mystery' : ''}`}
-              onTouchStart={onMobileTouchStart}
-              onTouchEnd={onMobileTouchEnd}
-            >
-              <div className="work-m-media">
-                {PROJECTS.map((project, i) => {
-                  const active = i === activeIdx;
-                  const prev = i === prevIdx && i !== activeIdx;
-                  return (
-                    <div
-                      key={project.id}
-                      className={`work-media__layer${active ? ' is-active' : ''}${prev ? ' is-prev' : ''}`}
-                      aria-hidden={!active}
-                    >
-                      <ProjectMedia
-                        project={project}
-                        isActive={active}
-                        eager={i < 2 || Math.abs(i - activeIdx) <= 1}
-                        preloadMode={
-                          active
-                            ? 'auto'
-                            : Math.abs(i - activeIdx) <= 1
-                              ? 'metadata'
-                              : 'none'
-                        }
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="work-m-copy">
-                {PROJECTS.map((project, i) => {
-                  const active = i === activeIdx;
-                  const prev = i === prevIdx && i !== activeIdx;
-                  const tabIdx = active ? undefined : -1;
-                  return (
-                    <article
-                      key={project.id}
-                      className={`work-m-copy__layer${active ? ' is-active' : ''}${prev ? ' is-prev' : ''}`}
-                      aria-hidden={!active}
-                    >
-                      <div>
-                        <h3 className="work-m-title">{project.name}</h3>
-                        {project.id === 'coming-soon' ? (
-                          <MysteryScramble />
-                        ) : (
-                          project.description && (
-                            <p className="work-m-desc">{project.description}</p>
-                          )
-                        )}
-                      </div>
-
-                      {(project.stack || project.githubUrl || project.secondaryUrl) && (
-                        <div className="work-m-foot">
-                          {project.stack && <span className="work-copy__stack">{project.stack}</span>}
-                          <div className="work-copy__links">
-                            {project.githubUrl && (
-                              <a
-                                href={project.githubUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="u-link u-link--light"
-                                tabIndex={tabIdx}
-                              >
-                                <span>Source</span>
-                                <ArrowUpRightIcon />
-                              </a>
-                            )}
-                            {project.secondaryUrl && (
-                              <a
-                                href={project.secondaryUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="u-link u-link--light"
-                                tabIndex={tabIdx}
-                              >
-                                <span>{project.secondaryLabel}</span>
-                                <ArrowUpRightIcon />
-                              </a>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
-              </div>
-            </div>
+            </ul>
 
             <div className="work-m-hint mono" aria-hidden="true">
-              Scroll or swipe to browse · tap to replay
+              {isOpen ? 'Scroll or swipe card · tap any title' : 'Scroll or tap a project to inspect'}
             </div>
           </div>
         </div>
