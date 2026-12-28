@@ -83,9 +83,9 @@ const CLAIMS: ClaimRecord[] = [
     ],
     outlets: [
       { name: 'SEC Form 8-K', role: 'Primary Filing', fact: '98', dot: '#1f6f50' },
-      { name: 'Reuters', role: 'Wire · Center', fact: '94', dot: '#1f6f50' },
-      { name: 'Financial Times', role: 'Business · Center', fact: '92', dot: '#1f6f50' },
-      { name: 'Associated Press', role: 'Wire · Center', fact: '91', dot: '#1f6f50' },
+      { name: 'Wire service A', role: 'Wire · Center', fact: '94', dot: '#1f6f50' },
+      { name: 'Business daily', role: 'Business · Center', fact: '92', dot: '#1f6f50' },
+      { name: 'Wire service B', role: 'Wire · Center', fact: '91', dot: '#1f6f50' },
       { name: 'Company PR Note', role: 'Interested Party', fact: '46', dot: '#b45309' },
     ],
   },
@@ -153,7 +153,7 @@ const CLAIMS: ClaimRecord[] = [
       [3, 4, 2], [2, 3, 2], [2, 3, 1], [1, 2, 1], [1, 2, 1], [1, 1, 1],
     ],
     left: {
-      name: 'Reuters Wire',
+      name: 'Wire service A',
       cite: 'Desk Report · ¶6',
       score: 94,
       dot: '#1f6f50',
@@ -163,7 +163,7 @@ const CLAIMS: ClaimRecord[] = [
       kind: 'match',
     },
     right: {
-      name: 'Associated Press',
+      name: 'Wire service B',
       cite: 'Investigation · ¶3',
       score: 91,
       dot: '#1f6f50',
@@ -174,12 +174,12 @@ const CLAIMS: ClaimRecord[] = [
     },
     timeline: [
       { date: 'Dec 20', text: 'Independent lab publishes reproducible teardown measurements.' },
-      { date: 'Dec 22', text: 'Reuters, AP, and SEC filing converge on identical lot series.' },
+      { date: 'Dec 22', text: 'Two wire services and the SEC filing converge on identical lot series.' },
     ],
     outlets: [
       { name: 'SEC Form 8-K', role: 'Primary Filing', fact: '98', dot: '#1f6f50' },
-      { name: 'Reuters', role: 'Wire · Center', fact: '94', dot: '#1f6f50' },
-      { name: 'Associated Press', role: 'Wire · Center', fact: '91', dot: '#1f6f50' },
+      { name: 'Wire service A', role: 'Wire · Center', fact: '94', dot: '#1f6f50' },
+      { name: 'Wire service B', role: 'Wire · Center', fact: '91', dot: '#1f6f50' },
     ],
   },
 ];
@@ -192,7 +192,7 @@ const EXTRA_INDEX = [
 const BLINDSPOTS = [
   { side: 'Left Blindspot', pct: 57, color: RIGHT_COL, title: 'Port congestion 72-hour filing claim lacks docket receipt', sources: 14, note: 'Covered heavily in trade & right-leaning digests; 11% pickup on left wires.' },
   { side: 'Right Blindspot', pct: 61, color: LEFT_COL, title: 'Municipal water main valve replacement backlog audit', sources: 19, note: 'Cited across local civic filings; 14% pickup in national business outlets.' },
-  { side: 'Balanced Desk', pct: 44, color: CENTER_COL, title: 'Grid battery separator recall & Q3 reserve footnote', sources: 42, note: 'Corroborated symmetrically across SEC filings, Reuters, FT, and AP.' },
+  { side: 'Balanced Desk', pct: 44, color: CENTER_COL, title: 'Grid battery separator recall & Q3 reserve footnote', sources: 42, note: 'Corroborated symmetrically across SEC filings, two wire services and a business daily.' },
 ];
 
 const FILINGS = [
@@ -204,9 +204,9 @@ const FILINGS = [
 
 const OUTLET_LEDGER = [
   { name: 'SEC Form 8-K', category: 'Primary Filing', score: 98, verified: '14 / 14', bias: 'Primary', dot: '#1f6f50' },
-  { name: 'Reuters', category: 'Wire Service', score: 94, verified: '39 / 41', bias: 'Center', dot: '#1f6f50' },
-  { name: 'Financial Times', category: 'Business Press', score: 92, verified: '28 / 30', bias: 'Center', dot: '#1f6f50' },
-  { name: 'Associated Press', category: 'Wire Service', score: 91, verified: '36 / 38', bias: 'Center', dot: '#1f6f50' },
+  { name: 'Wire service A', category: 'Wire Service', score: 94, verified: '39 / 41', bias: 'Center', dot: '#1f6f50' },
+  { name: 'Business daily', category: 'Business Press', score: 92, verified: '28 / 30', bias: 'Center', dot: '#1f6f50' },
+  { name: 'Wire service B', category: 'Wire Service', score: 91, verified: '36 / 38', bias: 'Center', dot: '#1f6f50' },
   { name: 'Company PR Note', category: 'Interested Party', score: 46, verified: '3 / 7', bias: 'Party', dot: '#b45309' },
   { name: 'Trade Digest', category: 'Secondary Reprint', score: 31, verified: '1 / 5', bias: 'Secondary', dot: '#9F2A26' },
 ];

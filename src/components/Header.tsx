@@ -12,7 +12,7 @@ export function Header({ activeSection }: HeaderProps) {
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
   const drawerRef = useRef<HTMLElement | null>(null);
 
-  // Direct DOM transform update via ref — zero 60fps React re-renders
+  // Direct DOM transform update through a ref, so scrolling never re-renders React
   useEffect(() => {
     let rafId = 0;
 
@@ -102,11 +102,11 @@ export function Header({ activeSection }: HeaderProps) {
   }, [menuOpen]);
 
   return (
-    <header className="site-header">
+    <header className="site-header band--black">
       <div className="site-header__inner">
         <a
           href="#top"
-          className="site-header__brand"
+          className="site-header__brand fill"
           onClick={() => setMenuOpen(false)}
         >
           {SITE.fullName}
@@ -116,8 +116,8 @@ export function Header({ activeSection }: HeaderProps) {
           {SITE.nav.map((item) => (
             <a
               key={item.id}
-              href={item.href}
-              className={`site-header__link${activeSection === item.id ? ' is-active' : ''}`}
+              href={`#${item.id}`}
+              className={`site-header__link fill${activeSection === item.id ? ' is-active' : ''}`}
               aria-current={activeSection === item.id ? 'location' : undefined}
             >
               {item.label}
@@ -128,7 +128,7 @@ export function Header({ activeSection }: HeaderProps) {
         <div className="site-header__right">
           <a
             href={SITE.resumePath}
-            className="site-header__resume"
+            className="site-header__resume fill"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -139,7 +139,7 @@ export function Header({ activeSection }: HeaderProps) {
           <button
             ref={menuBtnRef}
             type="button"
-            className="site-header__menu-btn"
+            className="site-header__menu-btn fill"
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
             onClick={() => setMenuOpen((prev) => !prev)}
@@ -165,8 +165,8 @@ export function Header({ activeSection }: HeaderProps) {
           {SITE.nav.map((item) => (
             <a
               key={item.id}
-              href={item.href}
-              className={`mobile-drawer__link${activeSection === item.id ? ' is-active' : ''}`}
+              href={`#${item.id}`}
+              className={`mobile-drawer__link fill${activeSection === item.id ? ' is-active' : ''}`}
               aria-current={activeSection === item.id ? 'location' : undefined}
               onClick={() => setMenuOpen(false)}
             >
@@ -175,7 +175,7 @@ export function Header({ activeSection }: HeaderProps) {
           ))}
           <a
             href={SITE.resumePath}
-            className="mobile-drawer__link mobile-drawer__link--resume"
+            className="mobile-drawer__link fill"
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => setMenuOpen(false)}

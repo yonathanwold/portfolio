@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ABOUT, EDUCATION, SITE } from '../data/portfolio';
-import { ArrowDownIcon, ArrowUpRightIcon } from './Icons';
+import { ABOUT, SITE } from '../data/portfolio';
+import { ArrowDownIcon, ArrowUpRightIcon, IBeamIcon } from './Icons';
 
 interface LineRect {
   left: number;
@@ -82,7 +82,7 @@ export function AboutSection() {
     });
 
     const totalWidth = measured.reduce((sum, l) => sum + l.width, 0) || 1;
-    const sweepMs = 2600;
+    const sweepMs = 1700;
     const enterMs = 360;
     const holdMs = 360;
     const fadeMs = 520;
@@ -207,7 +207,7 @@ export function AboutSection() {
         const m = measure();
         window.setTimeout(() => runSelectionSweep(m), 380);
       },
-      { threshold: 0.32 }
+      { threshold: 0.95 }
     );
     observer.observe(stage);
 
@@ -218,119 +218,59 @@ export function AboutSection() {
     };
   }, [applyFinalState, measure, runSelectionSweep]);
 
-  const handleReplay = () => {
-    completedRef.current = false;
-    startedRef.current = true;
-    const m = measure();
-    requestAnimationFrame(() => runSelectionSweep(m));
-  };
-
   return (
-    <section id="about" className="about" aria-label="About">
-      <div className="about__inner">
-        <div className="about__bar">
-          <h2 className="about__label">About</h2>
-          <span className="about__meta">{ABOUT.location}</span>
-        </div>
+    <section id="about" className="about band--paper" aria-label="About">
+      <div className="about__top">
+        <h2>About me</h2>
+        <p>{ABOUT.status}</p>
+      </div>
 
-        <div className="about__grid">
-          <div
-            ref={stageRef}
-            className="about__headline-stage"
-            onClick={handleReplay}
-            role="button"
-            tabIndex={0}
-            aria-label="Replay headline highlight animation"
-            title="Click to replay highlight"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                handleReplay();
-              }
-            }}
-          >
-            <p className="about__headline">
-              <span ref={textRef} className="about__headline-text">
-                {ABOUT.headline}
-              </span>
-            </p>
+      <div className="about__grid">
+        <div ref={stageRef} className="about__headline-stage">
+          <p className="about__headline">
+            <span ref={textRef}>{ABOUT.headline}</span>
+          </p>
 
-            {/* Exact per-line difference-blend highlight slabs: zero duplicate text, 100% crisp inversion */}
-            <div className="about__hl-layer" aria-hidden="true">
-              {lines.map((line, idx) => (
-                <span
-                  key={`${idx}-${Math.round(line.top)}`}
-                  ref={(node) => { barRefs.current[idx] = node; }}
-                  className="about__hl-bar"
-                  style={{
-                    left: `${line.left - 7}px`,
-                    top: `${line.top - 1}px`,
-                    width: `${line.width + 14}px`,
-                    height: `${line.height + 3}px`,
-                    transform: completedRef.current ? 'scaleX(1)' : 'scaleX(0)',
-                  }}
-                />
-              ))}
-            </div>
-
-            {/* Minimalist precision I-beam selection cursor */}
-            <div ref={cursorRef} className="about__cursor" aria-hidden="true">
-              <svg width="16" height="32" viewBox="0 0 16 32" fill="none">
-                <path
-                  d="M4.5 2.5h7M8 2.5v27M4.5 29.5h7"
-                  stroke="#f6f5f1"
-                  strokeWidth="4"
-                  strokeLinecap="square"
-                />
-                <path
-                  d="M4.5 2.5h7M8 2.5v27M4.5 29.5h7"
-                  stroke="#0a0b0d"
-                  strokeWidth="1.65"
-                  strokeLinecap="square"
-                />
-              </svg>
-            </div>
+          {/* One difference-blended slab per rendered line, so the text itself inverts */}
+          <div className="about__hl-layer" aria-hidden="true">
+            {lines.map((line, idx) => (
+              <span
+                key={`${idx}-${Math.round(line.top)}`}
+                ref={(node) => { barRefs.current[idx] = node; }}
+                className="about__hl-bar"
+                style={{
+                  left: `${line.left - 8}px`,
+                  top: `${line.top - 1}px`,
+                  width: `${line.width + 16}px`,
+                  height: `${line.height + 2}px`,
+                  transform: completedRef.current ? 'scaleX(1)' : 'scaleX(0)',
+                }}
+              />
+            ))}
           </div>
 
-          <div className="about__side">
-            <div className="about__prose">
-              {ABOUT.paragraphs.map((text, idx) => (
-                <p key={idx}>{text}</p>
-              ))}
-            </div>
+          <div ref={cursorRef} className="about__cursor" aria-hidden="true">
+            <IBeamIcon />
+          </div>
+        </div>
 
-            <div className="about__foot">
-              <span className="about__school">
-                {EDUCATION.school} · Expected {EDUCATION.expected}
-              </span>
-              <div className="about__links">
-                <a
-                  href={SITE.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="u-link u-link--light"
-                >
-                  <span>GitHub</span>
-                  <ArrowUpRightIcon />
-                </a>
-                <a
-                  href={SITE.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="u-link u-link--light"
-                >
-                  <span>LinkedIn</span>
-                  <ArrowUpRightIcon />
-                </a>
-                <a
-                  href="#education"
-                  className="u-link u-link--light u-link--down"
-                >
-                  <span>Education</span>
-                  <ArrowDownIcon />
-                </a>
-              </div>
-            </div>
+        <div className="about__side">
+          {ABOUT.paragraphs.map((text) => (
+            <p key={text}>{text}</p>
+          ))}
+          <div className="about__links">
+            <a className="link" href={SITE.github} target="_blank" rel="noopener noreferrer">
+              <span>GitHub</span>
+              <ArrowUpRightIcon />
+            </a>
+            <a className="link" href={SITE.linkedin} target="_blank" rel="noopener noreferrer">
+              <span>LinkedIn</span>
+              <ArrowUpRightIcon />
+            </a>
+            <a className="link" href="#education">
+              <span>Education</span>
+              <ArrowDownIcon />
+            </a>
           </div>
         </div>
       </div>

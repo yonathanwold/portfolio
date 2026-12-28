@@ -473,24 +473,24 @@ export default function MindWeaveApp() {
                 setSelectedId('manifest');
               }}
             >
-              1 stale · 2 unverified
+              Recent edits
             </button>
           </div>
 
           {triageOpen && (
             <div className="mw4-triage-pop mw4-mono">
               <div className="mw4-triage-head">
-                <span>Vault Audit Queue</span>
-                <button type="button" onClick={() => setTriageOpen(false)} aria-label="Close audit queue">×</button>
+                <span>Recent edits</span>
+                <button type="button" onClick={() => setTriageOpen(false)} aria-label="Close recent edits">×</button>
               </div>
-              <button type="button" onClick={() => setSelectedId('tacitus')}>
-                <strong>Stale link</strong> · tacitus.md → broken ref
+              <button type="button" onClick={() => setSelectedId('signalwake')}>
+                <strong>Dec 22</strong> · signalwake.md
               </button>
-              <button type="button" onClick={() => setSelectedId('sinai')}>
-                <strong>Unverified</strong> · sinai.md · awaiting sensor log
+              <button type="button" onClick={() => setSelectedId('rust')}>
+                <strong>Dec 23</strong> · rust.md
               </button>
               <button type="button" onClick={() => setSelectedId('manifest')}>
-                <strong>Unverified</strong> · sha256-backup.md · re-check
+                <strong>Dec 24</strong> · sha256-backup.md
               </button>
             </div>
           )}

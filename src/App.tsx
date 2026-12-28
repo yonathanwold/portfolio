@@ -2,68 +2,54 @@ import { useEffect, useState } from 'react';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { AboutSection } from './components/AboutSection';
+import { EducationSection } from './components/EducationSection';
 import { ExperienceSection } from './components/ExperienceSection';
 import { ProjectsSection } from './components/ProjectsSection';
-import { EducationSection } from './components/EducationSection';
 import { ContactFooter } from './components/ContactFooter';
-
-const SECTION_IDS = ['about', 'education', 'experience', 'work', 'contact'] as const;
+import { EggNote } from './components/EggNote';
+import { SITE } from './data/portfolio';
+import { useEggs } from './eggs/useEggs';
 
 export function App() {
   const [activeSection, setActiveSection] = useState('');
+  const eggs = useEggs();
+
+  // The page renders after the browser has looked for the #section in the address
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    const target = document.getElementById(hash);
+    const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+    // On a reload the browser goes back to where the visitor was
+    if (!target || window.scrollY > 0 || visit?.type === 'reload') return;
+    void document.fonts.ready.then(() => target.scrollIntoView({ behavior: 'instant' }));
+  }, []);
 
   useEffect(() => {
     let rafId = 0;
-    let offsets: Array<{ id: string; top: number }> = [];
-
-    const measureOffsets = () => {
-      offsets = SECTION_IDS.map((id) => {
-        const el = document.getElementById(id);
-        return { id, top: el ? el.getBoundingClientRect().top + window.scrollY : Infinity };
-      });
-    };
 
     const update = () => {
       rafId = 0;
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      // Ensure Contact highlights cleanly near bottom even when shorter than viewport
-      if (maxScroll > 0 && window.scrollY >= maxScroll - 40) {
-        setActiveSection('contact');
-        return;
-      }
-
-      const marker = window.scrollY + 200;
+      const atEnd = window.scrollY >= document.documentElement.scrollHeight - window.innerHeight - 40;
+      const marker = window.innerHeight * 0.35;
       let current = '';
-      for (const entry of offsets) {
-        if (entry.top <= marker) current = entry.id;
+      for (const { id } of SITE.nav) {
+        const top = document.getElementById(id)?.getBoundingClientRect().top ?? Infinity;
+        if (top <= marker) current = id;
       }
-      setActiveSection(current);
+      setActiveSection(atEnd && window.scrollY > 0 ? 'contact' : current);
     };
 
-    const onScroll = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(update);
+    const schedule = () => {
+      if (!rafId) rafId = requestAnimationFrame(update);
     };
 
-    const onResize = () => {
-      measureOffsets();
-      update();
-    };
-
-    measureOffsets();
     update();
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => {
-        measureOffsets();
-        update();
-      });
-    }
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onResize);
-      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      cancelAnimationFrame(rafId);
     };
   }, []);
 
@@ -72,18 +58,21 @@ export function App() {
       <a href="#about" className="skip-link">
         Skip to content
       </a>
-
       <Header activeSection={activeSection} />
-
       <main>
-        <Hero />
+        <Hero sortAsked={eggs.asked.sort} onWord={eggs.run} onSort={eggs.stop} />
         <AboutSection />
-        <EducationSection />
-        <ExperienceSection />
+        <EducationSection undoAsked={eggs.asked.undo} />
+        <ExperienceSection onNumber={(el) => eggs.run({ id: '81000' }, el)} />
         <ProjectsSection />
       </main>
-
-      <ContactFooter />
+      <ContactFooter
+        askedCompany={eggs.asked.company}
+        found={eggs.found}
+        total={eggs.total}
+        onScan={() => eggs.run({ id: 'scan' })}
+      />
+      <EggNote note={eggs.note} countRef={eggs.countRef} found={eggs.found} total={eggs.total} onStop={eggs.stop} />
     </>
   );
 }

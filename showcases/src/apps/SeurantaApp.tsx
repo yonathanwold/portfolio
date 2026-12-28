@@ -636,7 +636,7 @@ export default function SeurantaApp() {
             </div>
             <div className="se-context-sub">
               <i className={`se-status-dot${mode === 'live' ? ' is-live' : ''}`} />
-              <span><strong>{mode === 'live' ? 'Live' : 'Simulation'}</strong> · UI showcase · 4 demo devices</span>
+              <span><strong>{mode === 'live' ? 'Live' : 'Simulation'}</strong> · 4 devices</span>
             </div>
           </div>
 

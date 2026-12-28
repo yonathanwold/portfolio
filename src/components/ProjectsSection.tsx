@@ -1,730 +1,214 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from 'react';
-import { PROJECTS, type ProjectItem } from '../data/portfolio';
+import { useEffect, useRef, useState } from 'react';
+import { PROJECTS } from '../data/portfolio';
+import { prefersReducedMotion } from '../lib/motion';
+import { Demo } from './Demo';
 import { ArrowUpRightIcon } from './Icons';
-import { ProjectPlate } from './ProjectPlate';
+import { SectionHeading } from './SectionHeading';
 
-const NAV_H = 60;
-const REST_RATIO = 0.08;
+const STACKED = '(max-width: 900px)';
+/** Share of the scroll spent moving the list from the middle to the left. */
+const DOCK = 0.09;
+/** How large the list is before it docks. */
+const OPEN_SCALE = 1.3;
 
-function MysteryScramble() {
-  const GLYPHS = '░▒▓█#?=/_:*+·0123456789ABCDEF';
-  const makeLine = (len: number) =>
-    Array.from({ length: len }, () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)]).join('');
-
-  const [lines, setLines] = useState<[string, string]>(() => [
-    '▓▒░█??·0x4F_▒▓░?██/==·░▒▓9A*#·?█▒░░▓?F2_',
-    '░?██▒·=7C_▓░?+█▒*░·/D3▓?▒░█·A0_▒?▓█░·6E',
-  ]);
-
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const id = window.setInterval(() => {
-      setLines(([l1, l2]) => {
-        const mutate = (str: string) => {
-          const arr = str.split('');
-          const flips = 4 + Math.floor(Math.random() * 5);
-          for (let i = 0; i < flips; i += 1) {
-            const idx = Math.floor(Math.random() * arr.length);
-            arr[idx] = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
-          }
-          return arr.join('');
-        };
-        return [
-          Math.random() < 0.08 ? makeLine(40) : mutate(l1),
-          mutate(l2),
-        ];
-      });
-    }, 85);
-    return () => window.clearInterval(id);
-  }, []);
-
-  return (
-    <div className="work-mystery-text mono" aria-hidden="true">
-      <span>{lines[0]}</span>
-      <span>{lines[1]}</span>
-    </div>
-  );
-}
-
-function ProjectMedia({
-  project,
-  isActive,
-  eager,
-  preloadMode,
-}: {
-  project: ProjectItem;
-  isActive: boolean;
-  eager?: boolean;
-  preloadMode?: 'auto' | 'metadata' | 'none';
-}) {
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const cancelledRef = useRef(false);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
-
-  const wantPlayback = isActive || isHovered;
-
-  const tryPlay = useCallback((restart = false) => {
-    const vid = videoRef.current;
-    if (!vid || !project.video) return;
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return;
-
-    // Enforce muted/playsinline DOM attributes directly for iOS Safari & Android Chrome
-    vid.muted = true;
-    vid.defaultMuted = true;
-    vid.playsInline = true;
-    vid.setAttribute('muted', '');
-    vid.setAttribute('playsinline', '');
-    vid.setAttribute('webkit-playsinline', '');
-
-    if (restart) {
-      try {
-        vid.currentTime = 0;
-      } catch {
-        // Ignore seek errors before metadata loads
-      }
-    }
-
-    const p = vid.play();
-    if (p && typeof p.then === 'function') {
-      p.then(() => {
-        if (!cancelledRef.current) setIsPlaying(true);
-      }).catch(() => {
-        // Low Power Mode or strict mobile autoplay gate; retry on next interaction
-      });
-    }
-  }, [project.video]);
-
-  useEffect(() => {
-    const vid = videoRef.current;
-    cancelledRef.current = false;
-    if (!vid || !project.video) return;
-
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (reduced || !wantPlayback) {
-      cancelledRef.current = true;
-      setIsPlaying(false);
-      setProgress(0);
-      vid.pause();
-      try {
-        vid.currentTime = 0;
-      } catch {
-        // Ignore seek errors before metadata loads
-      }
-      return;
-    }
-
-    tryPlay();
-
-    return () => {
-      cancelledRef.current = true;
-    };
-  }, [project.video, wantPlayback, tryPlay]);
-
-  // Keep retry listener active until playback actually starts (helps iOS Low Power Mode & slow cellular)
-  useEffect(() => {
-    if (!project.video || !wantPlayback || isPlaying) return;
-    const onUnlock = () => tryPlay();
-    window.addEventListener('touchstart', onUnlock, { passive: true });
-    window.addEventListener('pointerdown', onUnlock, { passive: true });
-    return () => {
-      window.removeEventListener('touchstart', onUnlock);
-      window.removeEventListener('pointerdown', onUnlock);
-    };
-  }, [project.video, wantPlayback, isPlaying, tryPlay]);
-
-  if (!project.image) {
-    return <ProjectPlate project={project} />;
-  }
-
-  return (
-    <div
-      className="work-media__frame"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onClick={() => tryPlay(isPlaying)}
-    >
-      <img
-        src={project.image}
-        alt={project.imageAlt ?? `${project.name} screenshot`}
-        width={1440}
-        height={900}
-        loading={eager ? 'eager' : 'lazy'}
-        decoding="async"
-      />
-      {project.video && (
-        <video
-          ref={videoRef}
-          className={`work-media__video${isPlaying ? ' is-playing' : ''}`}
-          src={project.video}
-          poster={project.image}
-          muted
-          loop
-          playsInline
-          autoPlay={wantPlayback}
-          preload={preloadMode ?? (eager || isActive ? 'auto' : 'metadata')}
-          aria-hidden="true"
-          onCanPlay={() => {
-            if (wantPlayback && !isPlaying) tryPlay();
-          }}
-          onPlaying={() => {
-            if (wantPlayback && !cancelledRef.current) setIsPlaying(true);
-          }}
-          onTimeUpdate={(e) => {
-            const v = e.currentTarget;
-            if (wantPlayback && !cancelledRef.current && v.currentTime > 0.02 && !isPlaying) {
-              setIsPlaying(true);
-            }
-            if (v.duration > 0) setProgress(v.currentTime / v.duration);
-          }}
-        />
-      )}
-      {project.video && isPlaying && (
-        <span className="work-media__progress" aria-hidden="true">
-          <i style={{ transform: `scaleX(${progress})` }} />
-        </span>
-      )}
-    </div>
-  );
-}
+const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
 export function ProjectsSection() {
   const runwayRef = useRef<HTMLDivElement | null>(null);
-  const mobileRunwayRef = useRef<HTMLDivElement | null>(null);
-  const mobileStageRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const mediaRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
-  const rowRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const pinRef = useRef<{ targetY: number; expiresAt: number } | null>(null);
-  const dismissedRef = useRef(false);
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const rowRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const nameRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const introRefs = useRef<Array<HTMLSpanElement | null>>([]);
 
-  const [isMobile, setIsMobile] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth <= 900
-  );
-  const [isOpen, setIsOpen] = useState(false);
-  const [activeIdx, setActiveIdx] = useState(0);
-  const [prevIdx, setPrevIdx] = useState(-1);
-  const [scrollRatio, setScrollRatio] = useState(0);
+  const [[activeIdx, underIdx], setPair] = useState<[number, number]>([0, -1]);
+  const [docked, setDocked] = useState(false);
+  /** The project that the scroll position points at. */
+  const scrolledRef = useRef(0);
+  const [inView, setInView] = useState(false);
 
-  // Track breakpoint cleanly so hidden desktop/mobile media isn't double-rendered
+  const show = (next: number) => setPair((pair) => (pair[0] === next ? pair : [next, pair[0]]));
+
+  /*
+   * Native scrolling drives everything. On wide screens the stage is pinned: the list starts
+   * large in the middle, moves to the left, then steps through the projects. On narrow ones only
+   * the demo is pinned, and the row passing beneath it is the active one.
+   */
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 900px)');
-    const sync = () => setIsMobile(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
-
-  // Batched Range measurement for centered desktop resting index
-  const updateRestCenter = useCallback(() => {
-    const stage = stageRef.current;
-    const list = listRef.current;
-    if (!stage || !list || isMobile) {
-      stage?.style.removeProperty('--rest-x');
-      return;
-    }
-    if (isOpen) return;
-
-    const listRect = list.getBoundingClientRect();
-    let maxRight = listRect.left;
-    const names = list.querySelectorAll<HTMLElement>('.work-row__name');
-    names.forEach((el) => {
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const rects = range.getClientRects();
-      for (let i = 0; i < rects.length; i += 1) {
-        if (rects[i].right > maxRight) maxRight = rects[i].right;
-      }
-    });
-
-    const inkW = Math.max(0, maxRight - listRect.left);
-    if (inkW < 120) return;
-    const padLeft = parseFloat(getComputedStyle(list).left) || 72;
-    const targetX = Math.round((stage.clientWidth - inkW) / 2 - padLeft);
-    stage.style.setProperty('--rest-x', `${targetX}px`);
-  }, [isMobile, isOpen]);
-
-  // Unified native sticky scroll runway for BOTH desktop AND mobile!
-  useEffect(() => {
+    const stacked = window.matchMedia(STACKED);
     let rafId = 0;
 
-    const cancelPin = () => {
-      pinRef.current = null;
-    };
-
-    const syncFromScroll = () => {
+    const sync = () => {
       rafId = 0;
-      const runway = isMobile ? mobileRunwayRef.current : runwayRef.current;
-      if (!runway) return;
+      const runway = runwayRef.current;
+      const stage = stageRef.current;
+      const media = mediaRef.current;
+      const list = listRef.current;
+      if (!runway || !stage || !media || !list) return;
 
-      const stageH = isMobile && mobileStageRef.current
-        ? mobileStageRef.current.offsetHeight
-        : window.innerHeight - NAV_H;
-      const rect = runway.getBoundingClientRect();
-      const totalTravel = Math.max(1, runway.offsetHeight - stageH);
-      const scrolled = NAV_H - rect.top;
-      const ratio = Math.min(1, Math.max(0, scrolled / totalTravel));
-      setScrollRatio(ratio);
-
-      const pin = pinRef.current;
-      if (pin) {
-        if (Math.abs(window.scrollY - pin.targetY) < 24 || performance.now() >= pin.expiresAt) {
-          pinRef.current = null;
-        }
-        return;
-      }
-
-      if (scrolled < -20) {
-        dismissedRef.current = false;
-        setIsOpen(false);
-        return;
-      }
-
-      if (scrolled >= totalTravel) {
-        setIsOpen(true);
-        setActiveIdx((cur) => {
-          const last = PROJECTS.length - 1;
-          if (cur !== last) setPrevIdx(cur);
-          return last;
+      let next = 0;
+      if (stacked.matches) {
+        list.style.transform = '';
+        const bottom = media.getBoundingClientRect().bottom;
+        const line = bottom + (window.innerHeight - bottom) * 0.34;
+        rowRefs.current.forEach((row, i) => {
+          if (row && row.getBoundingClientRect().top <= line) next = i;
         });
-        return;
-      }
-
-      if (ratio < REST_RATIO) {
-        dismissedRef.current = false;
-        setIsOpen(false);
-      } else if (!dismissedRef.current) {
-        setIsOpen(true);
-        const mapped = Math.min(
-          PROJECTS.length - 1,
-          Math.floor(((ratio - REST_RATIO) / (1 - REST_RATIO)) * PROJECTS.length)
-        );
-        setActiveIdx((cur) => {
-          if (cur !== mapped) setPrevIdx(cur);
-          return mapped;
-        });
-      }
-    };
-
-    const onScroll = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(syncFromScroll);
-    };
-
-    syncFromScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('scrollend', cancelPin, { passive: true });
-    window.addEventListener('wheel', cancelPin, { passive: true });
-    window.addEventListener('touchstart', cancelPin, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('scrollend', cancelPin);
-      window.removeEventListener('wheel', cancelPin);
-      window.removeEventListener('touchstart', cancelPin);
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, [isMobile]);
-
-  useEffect(() => {
-    if (isMobile) return;
-    let resizeTimer = 0;
-    const onResize = () => {
-      document.documentElement.classList.add('is-resizing');
-      updateRestCenter();
-      window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(() => {
-        document.documentElement.classList.remove('is-resizing');
-        updateRestCenter();
-      }, 120);
-    };
-
-    updateRestCenter();
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(updateRestCenter);
-    }
-    window.addEventListener('resize', onResize);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      window.clearTimeout(resizeTimer);
-    };
-  }, [isMobile, updateRestCenter]);
-
-  const selectProject = (idx: number, moveFocus = false) => {
-    const clamped = Math.max(0, Math.min(PROJECTS.length - 1, idx));
-    dismissedRef.current = false;
-    if (clamped !== activeIdx) setPrevIdx(activeIdx);
-    setActiveIdx(clamped);
-    setIsOpen(true);
-
-    if (moveFocus) {
-      rowRefs.current[clamped]?.focus({ preventScroll: true });
-    }
-
-    const runway = isMobile ? mobileRunwayRef.current : runwayRef.current;
-    if (runway) {
-      const stageH = isMobile && mobileStageRef.current
-        ? mobileStageRef.current.offsetHeight
-        : window.innerHeight - NAV_H;
-      const totalTravel = Math.max(1, runway.offsetHeight - stageH);
-      const bandCenter = (clamped + 0.5) / PROJECTS.length;
-      const targetRatio = REST_RATIO + bandCenter * (1 - REST_RATIO);
-      setScrollRatio(targetRatio);
-      const runwayTop = runway.getBoundingClientRect().top + window.scrollY - NAV_H;
-      const targetY = Math.round(runwayTop + targetRatio * totalTravel);
-      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const useInstant = prefersReduced || (isMobile && Math.abs(clamped - activeIdx) > 1);
-      pinRef.current = useInstant ? null : { targetY, expiresAt: performance.now() + 1800 };
-      window.scrollTo({
-        top: targetY,
-        behavior: useInstant ? ('instant' as ScrollBehavior) : 'smooth',
-      });
-    }
-  };
-
-  const handleListKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      selectProject(isOpen ? Math.min(PROJECTS.length - 1, activeIdx + 1) : 0, true);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      if (isOpen && activeIdx > 0) {
-        selectProject(activeIdx - 1, true);
+        setDocked(true);
       } else {
-        dismissedRef.current = true;
-        setIsOpen(false);
+        const travel = Math.max(1, runway.offsetHeight - stage.offsetHeight);
+        const progress = clamp((stage.getBoundingClientRect().top - runway.getBoundingClientRect().top) / travel);
+        const t = prefersReducedMotion() ? 1 : clamp(progress / DOCK);
+        const open = 1 - t * t * (3 - 2 * t);
+        const scale = 1 + (OPEN_SCALE - 1) * open;
+        const inset = nameRefs.current[0]?.offsetLeft ?? 0;
+        const widest = Math.max(...introRefs.current.map((intro) => (intro ? intro.offsetLeft + intro.offsetWidth : 0))) - inset;
+        list.style.setProperty('--open-width', `${widest}px`);
+        const toMiddle = (stage.offsetWidth - widest * OPEN_SCALE) / 2 - inset * OPEN_SCALE;
+        list.style.transform = open > 0 ? `translateX(${(toMiddle * open).toFixed(1)}px) scale(${scale.toFixed(4)})` : '';
+        next = Math.min(PROJECTS.length - 1, Math.floor(clamp((progress - DOCK) / (1 - DOCK)) * PROJECTS.length));
+        setDocked(t > 0.72);
       }
-    } else if (e.key === 'Escape') {
-      dismissedRef.current = true;
-      setIsOpen(false);
-    }
+      scrolledRef.current = next;
+      show(next);
+    };
+
+    const schedule = () => {
+      if (!rafId) rafId = requestAnimationFrame(sync);
+    };
+
+    const observer = new IntersectionObserver(([entry]) => {
+      setInView(entry.isIntersecting);
+      schedule();
+    });
+    if (mediaRef.current) observer.observe(mediaRef.current);
+
+    sync();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    void document.fonts.ready.then(schedule);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  /** Tabbing through the list moves the page, so the demo always matches the focused name. */
+  const followFocus = (el: HTMLElement, i: number) => {
+    const runway = runwayRef.current;
+    const stage = stageRef.current;
+    if (!runway || !stage || !el.matches(':focus-visible') || window.matchMedia(STACKED).matches) return;
+    const travel = runway.offsetHeight - stage.offsetHeight;
+    const pinnedAt = parseFloat(getComputedStyle(stage).top) || 0;
+    const top = runway.getBoundingClientRect().top + window.scrollY - pinnedAt;
+    const progress = DOCK + ((i + 0.5) / PROJECTS.length) * (1 - DOCK);
+    window.scrollTo({ top: top + progress * travel, behavior: 'instant' });
   };
 
-  const onMobileTouchStart = (e: TouchEvent<HTMLDivElement>) => {
-    const t = e.touches[0];
-    touchStartRef.current = t ? { x: t.clientX, y: t.clientY } : null;
-  };
-
-  const onMobileTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
-    if (!touchStartRef.current) return;
-    const t = e.changedTouches[0];
-    const start = touchStartRef.current;
-    touchStartRef.current = null;
-    if (!t) return;
-    const dx = t.clientX - start.x;
-    const dy = t.clientY - start.y;
-    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
-      selectProject(dx < 0 ? activeIdx + 1 : activeIdx - 1);
-    }
-  };
-
-  const activeProject = PROJECTS[activeIdx];
+  const active = PROJECTS[activeIdx];
 
   return (
-    <section id="work" className="work-section" aria-label="Selected work">
-      <div className="sr-only" aria-live="polite">
-        {isOpen
-          ? `Showing project ${activeIdx + 1} of ${PROJECTS.length}: ${activeProject.name}`
-          : 'Selected work index'}
-      </div>
-
-      {!isMobile ? (
-        <div className="work-runway" ref={runwayRef}>
-          <div
-            ref={stageRef}
-            className={`work-stage${isOpen ? ' is-open' : ''}`}
-          >
-            <div className="work-left">
-              <div className="work-head">
-                <h2 className="work-heading">Selected work</h2>
-                <p className="work-hint">
-                  Scroll or select a project to inspect
-                </p>
-              </div>
-
-              <ul
-                className="work-list"
-                ref={listRef}
-                aria-label="Projects"
-                onKeyDown={handleListKeyDown}
-              >
-                {PROJECTS.map((project, i) => {
-                  const isCurrent = isOpen && i === activeIdx;
-                  return (
-                    <li key={project.id}>
-                      <button
-                        ref={(el) => {
-                          rowRefs.current[i] = el;
-                        }}
-                        type="button"
-                        className="work-row"
-                        aria-current={isCurrent ? 'true' : undefined}
-                        tabIndex={isOpen ? (isCurrent ? 0 : -1) : i === 0 ? 0 : -1}
-                        onClick={() => selectProject(i)}
-                      >
-                        <span className="work-row__grid">
-                          <span className="work-row__num mono">{project.ordinal}</span>
-                          <span className="work-row__content">
-                            <span className="work-row__name">{project.name}</span>
-                            {project.short && (
-                              <span className="work-row__sub-wrap">
-                                <span className="work-row__sub-inner">
-                                  <span className="work-row__sub">{project.short}</span>
-                                </span>
-                              </span>
-                            )}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-
-            <aside className="work-panel" aria-label="Selected project preview">
-              <div className={`work-card${activeProject.id === 'coming-soon' ? ' is-mystery' : ''}`}>
-                <div className="work-media">
-                  {PROJECTS.map((project, i) => {
-                    const active = i === activeIdx;
-                    const prev = i === prevIdx && i !== activeIdx;
-                    return (
-                      <div
-                        key={project.id}
-                        className={`work-media__layer${active ? ' is-active' : ''}${prev ? ' is-prev' : ''}`}
-                        aria-hidden={!active}
-                      >
-                        <ProjectMedia
-                          project={project}
-                          isActive={isOpen && active}
-                          eager={i < 2}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="work-copy">
-                  {PROJECTS.map((project, i) => {
-                    const active = i === activeIdx;
-                    const prev = i === prevIdx && i !== activeIdx;
-                    const tabIdx = active && isOpen ? undefined : -1;
-                    return (
-                      <article
-                        key={project.id}
-                        className={`work-copy__layer${active ? ' is-active' : ''}${prev ? ' is-prev' : ''}`}
-                        aria-hidden={!active}
-                      >
-                        <div>
-                          <h3 className="work-copy__title">{project.name}</h3>
-                          {project.id === 'coming-soon' ? (
-                            <MysteryScramble />
-                          ) : (
-                            project.description && (
-                              <p className="work-copy__desc">{project.description}</p>
-                            )
-                          )}
-                        </div>
-                        {(project.stack || project.githubUrl || project.secondaryUrl) && (
-                          <div className="work-copy__foot">
-                            {project.stack && <span className="work-copy__stack">{project.stack}</span>}
-                            <div className="work-copy__links">
-                              {project.githubUrl && (
-                                <a
-                                  href={project.githubUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="u-link u-link--light"
-                                  tabIndex={tabIdx}
-                                >
-                                  <span>Source</span>
-                                  <ArrowUpRightIcon />
-                                </a>
-                              )}
-                              {project.secondaryUrl && (
-                                <a
-                                  href={project.secondaryUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="u-link u-link--light"
-                                  tabIndex={tabIdx}
-                                >
-                                  <span>{project.secondaryLabel}</span>
-                                  <ArrowUpRightIcon />
-                                </a>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </article>
-                    );
-                  })}
-                </div>
-              </div>
-            </aside>
+    <section id="work" className="work band--black" aria-label="Work">
+      <div ref={runwayRef} className="work__runway">
+        <div ref={stageRef} className={`work__stage${docked ? ' is-docked' : ''}`}>
+          <div className="work__top">
+            <SectionHeading>Work</SectionHeading>
           </div>
-        </div>
-      ) : (
-        /* Mobile Sticky Index-to-Card Showcase (true CSS Grid — zero overlap possible at any height) */
-        <div className="work-m-runway" ref={mobileRunwayRef}>
-          <div className="work-m-snaps" aria-hidden="true">
-            <span className="work-m-snap" style={{ top: '0px' }} />
-            {PROJECTS.map((project, i) => {
-              const bandCenter = (i + 0.5) / PROJECTS.length;
-              const snapRatio = REST_RATIO + bandCenter * (1 - REST_RATIO);
-              return (
-                <span
+          <div className="work__show">
+            <div ref={mediaRef} className="work__media">
+              {PROJECTS.map((project, i) => (
+                <Demo
                   key={project.id}
-                  className="work-m-snap"
-                  style={{ top: `calc((100% - (100svh - ${NAV_H}px)) * ${snapRatio.toFixed(4)})` }}
+                  project={project}
+                  active={i === activeIdx}
+                  under={i === underIdx}
+                  playing={inView && docked && i === activeIdx}
                 />
-              );
-            })}
+              ))}
+              {/* The list holds the real links. This makes the demo clickable too. */}
+              <a
+                className="work__media-link"
+                href={active.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                tabIndex={-1}
+                aria-hidden="true"
+              />
+            </div>
+            <div className="work__caption">
+              <p className="work__clip">{active.clip}</p>
+              <p>{active.summary}</p>
+              <p className="work__stack">{active.stack}</p>
+              {/* For the mouse. With the keyboard, the same links follow each name in the list. */}
+              <div className="work__links">
+                <a className="link" href={active.githubUrl} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-label={`${active.name} on GitHub`}>
+                  <span>GitHub</span>
+                  <ArrowUpRightIcon />
+                </a>
+                {active.more && (
+                  <a className="link" href={active.more.url} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-label={`${active.name}: ${active.more.label}`}>
+                    <span>{active.more.label}</span>
+                    <ArrowUpRightIcon />
+                  </a>
+                )}
+              </div>
+            </div>
           </div>
 
-          <div ref={mobileStageRef} className={`work-m-stage${isOpen ? ' is-open' : ''}`}>
-            <div className="work-m-top">
-              <div className="work-m-head">
-                <h2 className="work-m-heading">Selected work</h2>
-                <span className="work-m-counter mono" aria-hidden={!isOpen}>
-                  {String(activeIdx + 1).padStart(2, '0')} / {String(PROJECTS.length).padStart(2, '0')}
-                </span>
-              </div>
-
-              <div className="work-m-progress" aria-hidden="true">
-                <i style={{ transform: `scaleX(${isOpen ? Math.max(1 / PROJECTS.length, scrollRatio) : 0})` }} />
-              </div>
-            </div>
-
-            <div className="work-m-card-slot">
-              <div
-                className={`work-m-card${activeProject.id === 'coming-soon' ? ' is-mystery' : ''}`}
-                onTouchStart={onMobileTouchStart}
-                onTouchEnd={onMobileTouchEnd}
-              >
-                <div className="work-m-media">
-                  {PROJECTS.map((project, i) => {
-                    const active = i === activeIdx;
-                    const prev = i === prevIdx && i !== activeIdx;
-                    return (
-                      <div
-                        key={project.id}
-                        className={`work-media__layer${active ? ' is-active' : ''}${prev ? ' is-prev' : ''}`}
-                        aria-hidden={!active}
-                      >
-                        <ProjectMedia
-                          project={project}
-                          isActive={isOpen && active}
-                          eager={i < 2 || Math.abs(i - activeIdx) <= 1}
-                          preloadMode={
-                            active
-                              ? 'auto'
-                              : Math.abs(i - activeIdx) <= 1
-                                ? 'metadata'
-                                : 'none'
-                          }
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="work-m-copy">
-                  {PROJECTS.map((project, i) => {
-                    const active = i === activeIdx;
-                    const prev = i === prevIdx && i !== activeIdx;
-                    const tabIdx = active && isOpen ? undefined : -1;
-                    return (
-                      <article
-                        key={project.id}
-                        className={`work-m-copy__layer${active ? ' is-active' : ''}${prev ? ' is-prev' : ''}`}
-                        aria-hidden={!active}
-                      >
-                        <div>
-                          <h3 className="work-m-title">{project.name}</h3>
-                          {project.id === 'coming-soon' ? (
-                            <MysteryScramble />
-                          ) : (
-                            project.short && (
-                              <p className="work-m-desc">{project.short}</p>
-                            )
-                          )}
-                        </div>
-
-                        {(project.stack || project.githubUrl || project.secondaryUrl) && (
-                          <div className="work-m-foot">
-                            {project.stack && <span className="work-copy__stack">{project.stack}</span>}
-                            <div className="work-copy__links">
-                              {project.githubUrl && (
-                                <a
-                                  href={project.githubUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="u-link u-link--light"
-                                  tabIndex={tabIdx}
-                                >
-                                  <span>Source</span>
-                                  <ArrowUpRightIcon />
-                                </a>
-                              )}
-                              {project.secondaryUrl && (
-                                <a
-                                  href={project.secondaryUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="u-link u-link--light"
-                                  tabIndex={tabIdx}
-                                >
-                                  <span>{project.secondaryLabel}</span>
-                                  <ArrowUpRightIcon />
-                                </a>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </article>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div className="work-m-list-slot">
-              <ul className="work-m-list" aria-label="Projects" onKeyDown={handleListKeyDown}>
-                {PROJECTS.map((project, i) => {
-                  const isCurrent = isOpen && i === activeIdx;
-                  return (
-                    <li key={project.id}>
-                      <button
-                        ref={(el) => {
-                          rowRefs.current[i] = el;
-                        }}
-                        type="button"
-                        className="work-m-row"
-                        aria-current={isCurrent ? 'true' : undefined}
-                        onClick={() => selectProject(i)}
-                      >
-                        <span className="work-m-row__num mono">{project.ordinal}</span>
-                        <span className="work-m-row__name">{project.name}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-
-            <div className="work-m-hint mono" aria-hidden="true">
-              {isOpen ? 'Swipe card or tap any title' : 'Scroll or tap a project to inspect'}
-            </div>
-          </div>
+          <ul ref={listRef} className="work__list">
+            {PROJECTS.map((project, i) => (
+              <li key={project.id}>
+                <a
+                  ref={(el) => { rowRefs.current[i] = el; }}
+                  href={project.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`project fill${i === activeIdx ? ' is-active' : ''}`}
+                  onFocus={(e) => followFocus(e.currentTarget, i)}
+                  // A name under the mouse previews its demo. The page does not move.
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === 'mouse' && docked && !window.matchMedia(STACKED).matches) show(i);
+                  }}
+                  onPointerLeave={(e) => {
+                    if (e.pointerType === 'mouse') show(scrolledRef.current);
+                  }}
+                >
+                  <span className="project__name">
+                    <span ref={(el) => { nameRefs.current[i] = el; }}>{project.name}</span>
+                    <span className="project__repo">
+                      GitHub
+                      <ArrowUpRightIcon />
+                    </span>
+                  </span>
+                  <span ref={(el) => { introRefs.current[i] = el; }} className="project__intro" aria-hidden="true">
+                    {project.tagline}
+                  </span>
+                  <span className="project__tagline">{project.tagline}</span>
+                  <span className="project__summary">{project.summary}</span>
+                  <span className="project__stack">{project.stack}</span>
+                  <span className="project__clip">{project.clip}</span>
+                </a>
+                {project.more && (
+                  <a
+                    className="project__more link"
+                    href={project.more.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${project.name}: ${project.more.label}`}
+                    onFocus={(e) => followFocus(e.currentTarget, i)}
+                  >
+                    <span>{project.more.label}</span>
+                    <ArrowUpRightIcon />
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
-      )}
+      </div>
     </section>
   );
 }

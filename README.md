@@ -1,21 +1,67 @@
-# Yonathan Woldemedhin — Portfolio
+# Yonathan Woldemedhin: portfolio
 
-Minimal Swiss-editorial software engineering portfolio built with React 19, TypeScript, and Vite (`Host Grotesk` + `IBM Plex Mono`).
+Source for [yonathanwold.com](https://yonathanwold.com). One page, native scrolling. React 19, TypeScript, Vite and plain CSS, with no runtime dependencies beyond React.
 
-## Sections
-1. **Hero (`T2 SNAPPY` / dual Seuranta code)** — Full `100svh` typing reveal that settles upward to `89svh` (`88svh` on mobile) with a subtle bounce, persistent blinking caret, two parallel scrolling columns of real **Seuranta** Python code (`collectors.py` + `config.py`, paused automatically when offscreen), and early-scroll instant settle.
-2. **About** — Focused two-column warm porcelain intro with the inverted black-highlight headline, concise engineering overview, `George Mason University · Expected May 2029`, and quick links.
-3. **Education** — Dedicated obsidian George Mason University band right beneath About (`College of Engineering and Computing`, double major, `May 2029`, `3.70` GPA, `2× Dean’s List`, `GMU OSCAR / WittLab` research, and inline coursework).
-4. **Experience (`J5 + J4`)** — Compact, role-first alternating Linen / Ink / Porcelain bands for **SecureIT**, **ABRB Consulting LLC**, and **GMU OSCAR / WittLab** (`Research Software Engineer (Undergraduate)` — `2,300+` indexed records, `≤3s` p95 search, `30%` faster task time, `95%+` source-traceable completion), with staggered `0 → target` quartic ease-out roll-up metrics.
-5. **Selected Work (`V2 FLOAT LENS`)** — Sticky desktop scroll runway (`01 SignalWake` → `06 Coming Soon`) with dead-center resting index, real `SignalWake` map screenshot, authored SVG system schematics (`Seuranta` / VTHacks, `MindWeave`, `Tacitus` / HooHacks 2026, `Sinai` / GW Hacks × UN, `Coming Soon`), and direct source/Devpost links.
-6. **Contact (`F2 REFINED`)** — Matte obsidian closing (`Seeking Summer 2028 internships`), direct `mailto:` link, GitHub, LinkedIn, Devpost, and direct 1-page résumé PDF download (`/Yonathan_Woldemedhin_Resume.pdf`).
+## Run it
 
-## Commands
 ```bash
-npm run dev
+npm install
+npm run dev        # http://127.0.0.1:5173
+npm run build      # type check and production build into dist/
+npm run preview    # serve dist/
 npm run typecheck
-npm run build
-npm run preview
 ```
 
-Prototype concept pages from design exploration are archived under `archive/concepts/` (outside `public/` so they are not bundled into `dist/`).
+Pushing to `main` deploys to GitHub Pages through `.github/workflows/deploy.yml`. `public/404.html` sends old `/projects/...` links to the project list.
+
+## The page
+
+All copy, figures and links live in `src/data/portfolio.ts`.
+
+1. **Hero.** The name types itself in over two files that drift behind the page: one from Seuranta, and the sorts from `src/sorts`. Then the sort line and the scroll arrow appear, with the top of About already in view. Visitors can shuffle the name and sort it with a real algorithm, and the line of code that just ran lights up. Bogosort gives up after 12 shuffles and quicksort finishes the job. The links work from the first frame, and scrolling ends any animation.
+2. **About.** One headline on the left, two short paragraphs and links on the right. A text cursor highlights the headline once.
+3. **Education.** The section opens as a short paragraph beside an empty table. When it comes into view, a text cursor selects each fact, cuts it out and drops it into its row, then deletes the words that are left. It plays once, in under three seconds, and leaving the section finishes it. On phones the values are pasted straight into the table. Screen readers always get the finished table.
+4. **Experience.** One full-width band per role, with the job title as its heading. Metrics count up once and end on the exact figure.
+5. **Work.** The list opens in the middle with a few words beside each name, docks at the left, then steps through six projects as you scroll. The active name grows and shows a few words about the project. Each demo rises over the last one, and pointing at a name previews its demo. On phones the demo pins under the top bar and the list scrolls beneath it. Every name links to its GitHub repo, and some projects have a second link. A video is requested only when its project is on screen.
+6. **Contact.** A letter with blanks. Visitors fill in their name, company and topic, and it opens in their email app. Nothing is sent or stored by the site.
+
+### Easter eggs
+
+There are 15. The comments in the hero code mention all of them, and clicking a comment that names a word does the same as typing the word anywhere outside a text field. `src/eggs/words.ts` lists them, and each one that draws something is a separate file that loads when it is first used. Esc or Stop ends one. The footer counts how many a visitor has found, in local storage.
+
+| Type | What happens |
+| --- | --- |
+| `scan` | Hides the code and lists only its comments |
+| `sort` | Shuffles the name and sorts it |
+| `light` | Inverts the site, and again to restore it |
+| `undo` | Turns Education back into a paragraph and edits it again |
+| `hire` | Goes to the letter in Contact |
+| A company, such as `palantir` | Fills that company into the letter |
+| `life` | Plays Conway's Game of Life with the name, then runs it backward |
+| `snake`, or the Konami code | Snake, where the food is the letters of the name |
+| `seuranta` | Four corners locate the cursor from signal strength |
+| `signalwake` | A radar beam lights the code it passes |
+| `mindweave` | A graph of every job and project, joined by shared tools |
+| `tacitus` | Marks every number on the page |
+| `sinai` | Grows 17 plants from L-systems |
+| `bricksmith` | Drops the name in pieces and puts it back together |
+| `81000`, or clicking any metric | Draws the number at its true scale, one dot each |
+
+## Conventions
+
+- One idea from computer science per section, and it plays once. Headings and body text never animate.
+- Everything is black, white or paper. The only color on the page is inside the demos.
+- Bands are `band--black`, `band--paper` or `band--linen`. Each sets its own color variables in `src/styles/portfolio.css`.
+- `.link` is a text link. A solid block rises behind it on hover. `.fill` is the same effect for buttons and rows. Keyboard focus and touch presses use it too.
+- About has its own two columns. Education, Experience, Work and Contact share the two columns in `--split`.
+- Host Grotesk is used for everything except the hero code, which is IBM Plex Mono. Both are served from `public/fonts` under the SIL Open Font License.
+- With `prefers-reduced-motion`, everything is in its final state on load and videos stay on their still image.
+
+## Project demos
+
+Every demo in `public/visuals` is a screen recording, labeled by `clip` in `portfolio.ts`. Seuranta is recorded from [its own repo](https://github.com/yonathanwold/Seuranta), and the other five from the app demos in `showcases/`, which build separately from the site. SignalWake's demo loads real NEXRAD radar.
+
+```bash
+npm run showcases          # http://127.0.0.1:5174
+npm run build:showcases
+```

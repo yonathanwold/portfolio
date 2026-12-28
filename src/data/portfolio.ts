@@ -1,26 +1,28 @@
 export interface ProjectItem {
   id: string;
-  ordinal: string;
   name: string;
-  short: string;
-  description: string;
+  /** A few words under the name while the project is the active one. */
+  tagline: string;
+  /** One or two sentences. */
+  summary: string;
   stack: string;
-  year: string;
-  event?: string;
-  meta: string;
-  image?: string;
-  imageAlt?: string;
-  video?: string;
-  schematic: 'signalwake' | 'seuranta' | 'mindweave' | 'tacitus' | 'sinai' | 'coming-soon';
-  plateClass: 'plate--slate' | 'plate--forest' | 'plate--clay' | 'plate--olive' | 'plate--charcoal';
-  githubUrl?: string;
-  secondaryUrl?: string;
-  secondaryLabel?: string;
+  image: string;
+  imageAlt: string;
+  video: string;
+  /** The line under the recording. */
+  clip: string;
+  /** Enlarges a recording whose text is small, toward its right edge. */
+  zoom?: number;
+  githubUrl: string;
+  /** A second page about the project. */
+  more?: { label: string; url: string };
 }
 
 export interface ExperienceMetric {
-  target: number;
   prefix?: string;
+  /** Lower end of a range, such as the 20 in 20–30. */
+  from?: number;
+  target: number;
   suffix?: string;
   label: string;
 }
@@ -33,7 +35,7 @@ export interface ExperienceItem {
   organization: string;
   summary: string;
   stack: string;
-  theme: 'porcelain' | 'ink' | 'linen';
+  band: 'black' | 'paper' | 'linen';
   metrics: ExperienceMetric[];
 }
 
@@ -41,232 +43,195 @@ export const SITE = {
   fullName: 'Yonathan Woldemedhin',
   firstName: 'Yonathan',
   lastName: 'Woldemedhin',
-  identityLine: 'Software engineer & undergraduate researcher',
   email: 'yonathanwold@gmail.com',
+  location: 'Washington, DC–Baltimore Area',
   github: 'https://github.com/yonathanwold',
   linkedin: 'https://www.linkedin.com/in/yonathan-woldemedhin/',
-  devpost: 'https://devpost.com/yonathanwold',
   resumePath: '/Yonathan_Woldemedhin_Resume.pdf',
   nav: [
-    { id: 'about', label: 'About', href: '#about' },
-    { id: 'education', label: 'Education', href: '#education' },
-    { id: 'experience', label: 'Experience', href: '#experience' },
-    { id: 'work', label: 'Work', href: '#work' },
-    { id: 'contact', label: 'Contact', href: '#contact' },
+    { id: 'about', label: 'About' },
+    { id: 'education', label: 'Education' },
+    { id: 'experience', label: 'Experience' },
+    { id: 'work', label: 'Work' },
+    { id: 'contact', label: 'Contact' },
   ],
 } as const;
 
 export const ABOUT = {
-  location: 'Washington, DC–Baltimore Area',
-  headline: 'I build software that connects data, infrastructure, and the physical world.',
+  status: 'Computer Science at George Mason University, May 2029. Looking for a Summer 2028 internship.',
+  headline: 'I build software for hazard maps, indoor positioning and compliance.',
   paragraphs: [
-    'I’m a Computer Science and Data Science double major at George Mason University. Across internships at SecureIT and ABRB Consulting and undergraduate research at WittLab, I’ve built serverless cloud platforms, backend APIs, and normalized research datasets.',
-    'Outside of work, I explore distributed systems, real-time positioning, and offline edge AI. I’m interested in how complex systems are designed, how they fail, and how to make them more reliable.',
+    'I’m a Computer Science and Computational and Data Sciences double major at George Mason University. In 2026 I interned at SecureIT, where I rebuilt a FedRAMP compliance platform on AWS, and at ABRB Consulting, where I built a pipeline that turns emails and meeting notes into CRM records. I also do undergraduate research at WittLab.',
+    'Outside of work I build things that deal with the physical world: indoor positioning from Wi-Fi signal strength, crop advice with no internet, and weather and hazard maps. I’m interested in how complex systems are designed, how they fail and how to make them more reliable.',
   ],
 } as const;
 
 export const EDUCATION = {
   school: 'George Mason University',
   college: 'College of Engineering and Computing',
-  degree: 'B.S. Computer Science & B.S. Data Science (Double\u00a0Major)',
   location: 'Fairfax, Virginia',
-  expected: 'May 2029',
-  gpa: '3.70',
-  honors: '2× Dean’s List',
-  research: 'GMU OSCAR / WittLab',
-  coursework: [
-    'Data Structures & Algorithms',
-    'Systems Programming',
-    'Discrete Mathematics',
-    'Linear Algebra',
-    'Statistics',
-    'Object-Oriented Programming (Java)',
+  facts: [
+    { label: 'Degree', value: 'B.S. in Computer Science & Computational and Data Sciences (Double\u00a0Major)' },
+    { label: 'Graduation', value: 'Expected May 2029' },
+    { label: 'GPA', value: '3.70' },
+    { label: 'Honors', value: '2× Dean’s List' },
+    { label: 'Research', value: 'GMU OSCAR / WittLab' },
+    {
+      label: 'Coursework',
+      value:
+        'Data Structures & Algorithms, Systems Programming, Low-Level Programming, Discrete Mathematics, Linear Algebra, Statistics, Object-Oriented Programming (Java)',
+    },
+    { label: 'Languages', value: 'Python, TypeScript, JavaScript, Java, Rust, SQL, Bash' },
   ],
+  /** The same facts as one sentence each. {n} is replaced by fact n, which the cursor cuts out. */
+  prose:
+    'I’m earning a {0}. {1}. My GPA is {2}, with {3}. I do research with {4}. My coursework covers {5}. I write {6}.',
 } as const;
 
-/**
- * Canonical public chronology — reconciled 1:1 with /Yonathan_Woldemedhin_Resume.pdf.
- */
 export const EXPERIENCE: ExperienceItem[] = [
   {
     id: 'secureit',
-    period: 'Jun — Aug 2026',
+    band: 'linen',
+    period: 'Jun – Aug 2026',
     location: 'Reston, VA',
     role: 'Software Engineering Intern',
     organization: 'SecureIT',
     summary:
-      'Built a serverless FedRAMP AWS platform (6 Lambdas, 19 API ops, Amazon Bedrock) saving a 7–8 person team 24 hours weekly, alongside a React/Fastify workforce platform automating 8 executive reports across 225 people and 535 projects.',
-    stack: 'AWS Lambda · API Gateway · Amazon Bedrock · React · Fastify',
-    theme: 'linen',
+      'Rebuilt an internal FedRAMP compliance platform as a serverless app on AWS, automated 38 templates and connected Amazon Bedrock to SSP drafting and gap analysis. Built a reporting app that automates 8 executive reports across 225 people and 535 projects.',
+    stack: 'AWS Lambda, API Gateway, Amazon Bedrock, React, Fastify',
     metrics: [
-      { target: 81000, suffix: '+', label: 'records validated' },
-      { target: 38, label: 'templates automated' },
-      { target: 85, suffix: '%', label: 'faster report prep' },
+      { from: 16, target: 24, label: 'estimated hours saved a week for a team of 7–\u20608' },
+      { target: 85, suffix: '%', label: 'less report prep time, estimated' },
+      { target: 81000, suffix: '+', label: 'records behind 40 checked report calculations' },
     ],
   },
   {
     id: 'abrb',
-    period: 'Apr — Jun 2026',
-    location: 'Great Falls, VA',
+    band: 'black',
+    period: 'Apr – Jun 2026',
+    location: 'Great Falls, VA (Hybrid)',
     role: 'Software Engineering Intern',
     organization: 'ABRB Consulting LLC',
     summary:
-      'Engineered an automated FastAPI intake pipeline turning emails, meeting notes, and transcripts into structured CRM records with JSON recovery and deduplication — cutting qualification from a week to under an hour.',
-    stack: 'FastAPI · Pydantic · Supabase · Claude · Python',
-    theme: 'ink',
+      'Built an authenticated FastAPI service that uses Claude to turn emails, meeting notes and transcripts into 10,000+ structured CRM records, with JSON recovery and deduplication.',
+    stack: 'FastAPI, Pydantic, Supabase, Claude, Python',
     metrics: [
-      { target: 10000, suffix: '+', label: 'CRM records processed' },
+      { prefix: '<\u00a0', target: 1, suffix: '\u00a0hour', label: 'lead-qualification wait, down from about a week' },
       { target: 507, label: 'automated tests' },
-      { target: 30, suffix: 'h/wk', label: 'manual work saved' },
+      { from: 20, target: 30, label: 'estimated hours saved a week' },
     ],
   },
   {
     id: 'wittlab',
-    period: 'Apr 2026 — Present',
-    location: 'Fairfax, VA',
+    band: 'paper',
+    period: 'Apr 2026 – Present',
+    location: 'Fairfax, VA (Remote)',
     role: 'Research Software Engineer (Undergraduate)',
     organization: 'GMU OSCAR / WittLab',
     summary:
-      'Built a source-traceable database (2,000+ articles, 300+ public & archival records) and a React/TypeScript + FastAPI research dashboard with SQLite/FTS5 search, topic/date filters, duplicate review, and source-linked JSON/XLSX exports — hitting ≤3s p95 search across 30 matched tasks with 5 collaborators.',
-    stack: 'React · TypeScript · FastAPI · SQLite/FTS5 · Python · SQL',
-    theme: 'porcelain',
+      'Built a source-traceable database of 2,000+ articles and 300+ public and archival records for disability employment research, with a dashboard for search and source-linked exports.',
+    stack: 'React, TypeScript, FastAPI, SQLite/FTS5, Python, SQL',
     metrics: [
-      { target: 2300, suffix: '+', label: 'records indexed' },
-      { target: 30, suffix: '%', label: 'faster median task time' },
-      { target: 95, suffix: '%+', label: 'source-traceable completion' },
+      { target: 30, suffix: '%', label: 'lower median task time than manual review' },
+      { target: 95, suffix: '%+', label: 'of completed tasks kept their source links' },
+      { target: 40, label: 'matched research tasks, with five collaborators' },
     ],
   },
 ];
 
+export const NEXT_ROLE = { period: 'Summer 2028', status: 'Looking for an internship' } as const;
+
 export const PROJECTS: ProjectItem[] = [
   {
     id: 'signalwake',
-    ordinal: '01',
     name: 'SignalWake',
-    short: 'Real-time weather and hazard map.',
-    description:
-      'Normalizes NWS weather alerts, USGS earthquakes, NOAA water levels, and FEMA designations onto one live PostGIS map so users can inspect which ports, rail lines, and counties overlap an active hazard.',
+    tagline: 'Weather and hazard map',
+    summary:
+      'Replays NWS, USGS, NOAA and FEMA data as it was known at any past time, so a late 2 p.m. warning stays out of a 1 p.m. view. Traces exposed ports and rail lines with graph algorithms.',
     stack: 'Python, FastAPI, PostGIS, Next.js, MapLibre GL',
-    year: '2026',
-    meta: 'Live map & PostGIS backend',
-    image: '/visuals/signalwake.png',
-    imageAlt: 'SignalWake live map showing Doppler radar, the Blue Ridge flood warning polygon, exposed rail route, and composite exposure score',
+    image: '/visuals/signalwake.webp',
+    imageAlt: 'SignalWake map with radar, a flood warning polygon, an exposed rail route and an exposure score',
     video: '/visuals/signalwake.mp4',
-    schematic: 'signalwake',
-    plateClass: 'plate--slate',
+    clip: 'Real screen recording of the app demo',
     githubUrl: 'https://github.com/yonathanwold/SignalWake',
-    secondaryUrl: 'https://github.com/yonathanwold/SignalWake/blob/main/docs/architecture.md',
-    secondaryLabel: 'Architecture',
+    more: { label: 'Architecture', url: 'https://github.com/yonathanwold/SignalWake/blob/main/docs/architecture.md' },
   },
   {
     id: 'seuranta',
-    ordinal: '02',
     name: 'Seuranta',
-    short: 'Distributed indoor positioning · VTHacks.',
-    description:
-      'Live-tested four Raspberry Pi edge nodes using Wi-Fi RSSI fingerprinting and temporal smoothing to stream four devices into an interactive 3D building view — paired with a simulation mode for scale and outage testing.',
+    tagline: 'Distributed indoor positioning, VTHacks',
+    summary:
+      'Locates devices indoors from Wi-Fi signal strength with four Raspberry Pi nodes. I built our team’s live 3D building view, which drops delayed or wrong-floor updates.',
     stack: 'Python, FastAPI, React, Three.js, WebSockets, Raspberry Pi',
-    year: '2026',
-    event: 'VTHacks',
-    meta: '4 live Pi edge nodes · VTHacks',
-    image: '/visuals/seuranta.png',
-    imageAlt: 'Seuranta Floor 1 cutaway showing the Virginia Tech Academic Classroom Building 3D model, 4 Raspberry Pi anchors, and 4 tracked devices',
+    image: '/visuals/seuranta.webp',
+    imageAlt: 'Seuranta app with a 3D floor of a classroom building, four online anchors and the position of a tracked device',
     video: '/visuals/seuranta.mp4',
-    schematic: 'seuranta',
-    plateClass: 'plate--slate',
+    clip: 'Real screen recording of the app demo',
     githubUrl: 'https://github.com/yonathanwold/Seuranta',
   },
   {
+    id: 'sinai',
+    name: 'Sinai',
+    tagline: 'Offline edge AI crop advisor, GW Hacks',
+    summary:
+      'Built with a team. Recommends crops offline from live Arduino readings and a local model on a Raspberry Pi.',
+    stack: 'Arduino Uno R4, Raspberry Pi, FastAPI, Python, Ollama',
+    image: '/visuals/sinai.webp',
+    imageAlt: 'Sinai crop advisor with live sensor readings, a chat feed and ranked crops',
+    video: '/visuals/sinai.mp4',
+    clip: 'Real screen recording of the app demo',
+    githubUrl: 'https://github.com/yonathanwold/Sinai',
+    more: { label: 'Devpost', url: 'https://devpost.com/software/sinai' },
+  },
+  {
     id: 'mindweave',
-    ordinal: '03',
     name: 'MindWeave',
-    short: 'Local-first Rust knowledge graph for Windows.',
-    description:
-      'Connects experiences, projects, skills, evidence, notes, tasks, and documents offline in one Windows workspace using Rust, Tauri 2, SQLite/FTS5, Cytoscape.js, and optional local Ollama.',
-    stack: 'Rust, Tauri 2, React, TypeScript, SQLite / FTS5',
-    year: '2026',
-    meta: '85 frontend tests · 356 property-based cases',
-    image: '/visuals/mindweave.png',
-    imageAlt: 'MindWeave local-first knowledge graph connecting projects, Rust internals, evidence, and Markdown notes offline',
+    tagline: 'Local-first Rust knowledge graph for Windows',
+    summary:
+      'Connects projects, skills, notes and documents in one offline knowledge graph. I wrote the Rust and SQLite backend and tested it with 356 property-test cases and fresh-install restores.',
+    stack: 'Rust, Tauri 2, React, TypeScript, SQLite/FTS5',
+    image: '/visuals/mindweave.webp',
+    imageAlt: 'MindWeave graph linking projects, evidence and Markdown notes',
     video: '/visuals/mindweave.mp4',
-    schematic: 'mindweave',
-    plateClass: 'plate--forest',
+    clip: 'Real screen recording of the app demo',
+    zoom: 1.164,
     githubUrl: 'https://github.com/yonathanwold/MindWeave',
   },
   {
     id: 'tacitus',
-    ordinal: '04',
     name: 'Tacitus',
-    short: 'Real-time claim fact checking · HooHacks 2026.',
-    description:
-      'Organizes research claims to highlight where sources agree or disagree, returning structured confidence outputs, reliability scores, and cited summaries with WebAuthn passkey authentication.',
-    stack: 'Node.js, Express, MongoDB, Gemini API, Passport.js, WebAuthn',
-    year: '2026',
-    event: 'HooHacks 2026',
-    meta: 'HooHacks 2026 · Backend lead',
-    image: '/visuals/tacitus.png',
-    imageAlt: 'Tacitus claim verification desk comparing an SEC Form 8-K filing against a press statement with cited chronology',
+    tagline: 'Claim fact checking, HooHacks 2026',
+    summary:
+      'Shows where the sources behind a research claim agree or disagree. On a team of three, I wrote the Fact Check controller, the Express routes and the MongoDB persistence.',
+    stack: 'Node.js, Express, MongoDB, Gemini API, WebAuthn',
+    image: '/visuals/tacitus.webp',
+    imageAlt: 'Tacitus comparing a company filing against a press statement, with a cited chronology',
     video: '/visuals/tacitus.mp4',
-    schematic: 'tacitus',
-    plateClass: 'plate--clay',
+    clip: 'Real screen recording of the app demo',
     githubUrl: 'https://github.com/yonathanwold/Tacitus',
-    secondaryUrl: 'https://devpost.com/software/tacitus',
-    secondaryLabel: 'Devpost',
-  },
-  {
-    id: 'sinai',
-    ordinal: '05',
-    name: 'Sinai',
-    short: 'Offline edge AI crop advisor · GW Hacks × UN.',
-    description:
-      'Pairs an Arduino Uno R4 WiFi + Grove sensor shield (light, temperature, pressure, air quality) with a local Ollama qwen3.5:4b model on Raspberry Pi — cross-referencing 5 disaster regions × 17 crops across 5 criteria with zero internet or cloud.',
-    stack: 'Arduino Uno R4, Raspberry Pi, FastAPI, Python, Ollama',
-    year: '2026',
-    event: 'GW Hacks × UN',
-    meta: 'GW Hacks × UN · Zero internet · <$50 hardware',
-    image: '/visuals/sinai.png',
-    imageAlt: 'Sinai offline sensor-driven AI crop advisor with Arduino Uno R4 live sparklines, shared local chat feed, and 2D voxel crop rankings',
-    video: '/visuals/sinai.mp4',
-    schematic: 'sinai',
-    plateClass: 'plate--olive',
-    githubUrl: 'https://github.com/yonathanwold/Sinai',
-    secondaryUrl: 'https://devpost.com/software/sinai',
-    secondaryLabel: 'Devpost',
+    more: { label: 'Devpost', url: 'https://devpost.com/software/tacitus' },
   },
   {
     id: 'bricksmith',
-    ordinal: '06',
     name: 'BrickSmith',
-    short: 'Prompt-to-LDraw 3D builder linked with LeoCAD.',
-    description:
-      'Turns text prompts into LDraw (.ldr) assemblies built for LeoCAD — pairing a Three.js delta jet built strictly from 72 real BrickLink/LDraw parts with step-by-step assembly, live .ldr output, clickable BrickLink BOM, and F8/F9 automation controls.',
-    stack: 'React, TypeScript, Three.js, LDraw (.ldr), LeoCAD',
-    year: '2026',
-    meta: 'Real BrickLink / LDraw parts · 72 pcs',
-    image: '/visuals/bricksmith.png',
-    imageAlt: 'BrickSmith CAD studio showing a 72-piece real-parts LEGO delta jet, live LDraw .ldr stream, LeoCAD sync, and clickable BrickLink BOM',
+    tagline: '3D brick studio linked with LeoCAD',
+    summary:
+      'Shows a brick model in 3D with its BrickLink parts list and step-by-step instructions. A companion generator turns a prompt and an image into an LDraw model that opens in LeoCAD.',
+    stack: 'React, TypeScript, Three.js, LDraw, LeoCAD',
+    image: '/visuals/bricksmith.webp',
+    imageAlt: 'BrickSmith studio showing a 72-piece delta jet and its parts list',
     video: '/visuals/bricksmith.mp4',
-    schematic: 'coming-soon',
-    plateClass: 'plate--slate',
+    clip: 'Real screen recording of the app demo',
     githubUrl: 'https://github.com/yonathanwold/BricksmithV2',
-    secondaryUrl: 'https://github.com/yonathanwold/LegoProject',
-    secondaryLabel: 'LeoCAD Bridge',
-  },
-  {
-    id: 'coming-soon',
-    ordinal: '07',
-    name: 'Coming Soon',
-    short: '',
-    description: '',
-    stack: '',
-    year: '2026',
-    meta: '',
-    schematic: 'coming-soon',
-    plateClass: 'plate--charcoal',
+    more: { label: 'LeoCAD bridge', url: 'https://github.com/yonathanwold/LegoProject' },
   },
 ];
 
-// Authentic excerpts from Seuranta (VTHacks) — edge/pi-agent/seuranta_edge/collectors.py
+/** The letter in Contact. The visitor fills in the first two blanks. */
+export const LETTER = { topic: 'an internship' } as const;
+
+// Authentic excerpts from Seuranta (VTHacks): edge/pi-agent/seuranta_edge/collectors.py
+// The comments are for anyone who reads the background.
 export const HERO_CODE_LEFT: string[] = [
   '@dataclass(frozen=True)',
   'class RawObservation:',
@@ -280,6 +245,8 @@ export const HERO_CODE_LEFT: string[] = [
   '        raise CollectorError("invalid channel")',
   '    return value',
   '',
+  '# VTHacks: 4 Raspberry Pi nodes, one building',
+  '# type "seuranta" and four corners will find your cursor',
   'def parse_station_dump(output: str, *, expected_channel: int):',
   '    rows: list[tuple[str, int, int]] = []',
   '    current: Optional[str] = None',
@@ -293,6 +260,7 @@ export const HERO_CODE_LEFT: string[] = [
   '        signal = _SIGNAL.search(line)',
   '        if not signal:',
   '            continue',
+  '        # -127 dBm is nothing. 0 dBm is touching the antenna.',
   '        rssi = int(signal.group(1))',
   '        if not -127 <= rssi <= 0:',
   '            raise CollectorError("out-of-range RSSI")',
@@ -300,6 +268,7 @@ export const HERO_CODE_LEFT: string[] = [
   '        current = None',
   '    return rows',
   '',
+  '# you are reading the background. type "scan" to see every comment',
   'def parse_monitor_line(line: str, *, expected_channel: int):',
   '    signal = _SIGNAL.search(line)',
   '    if not signal:',
@@ -313,15 +282,20 @@ export const HERO_CODE_LEFT: string[] = [
   '    channel = int(match.group(1)) if match else expected_channel',
   '    return token, rssi, _safe_channel(channel)',
   '',
+  '# type "mindweave" to see which tools my projects share',
   'class MonitorModeCollector(ObservationCollector):',
   '    def validate(self) -> None:',
   '        info = self.adapter.run(("iw", "dev", self.interface, "info"))',
   '        match = _CHANNEL.search(info)',
   '        if match and int(match.group(1)) != self.channel:',
   '            raise CollectorError("unexpected channel")',
+  '',
+  '# TODO: sleep',
+  '# recruiting? type the name of your company',
+  '# not on my list? type "hire" and skip to the end',
 ];
 
-// Authentic excerpts from Seuranta (VTHacks) — edge/pi-agent/seuranta_edge/config.py
+// Authentic excerpts from Seuranta (VTHacks): edge/pi-agent/seuranta_edge/config.py
 export const HERO_CODE_RIGHT: string[] = [
   '@dataclass(frozen=True)',
   'class EdgeConfig:',
@@ -331,6 +305,7 @@ export const HERO_CODE_RIGHT: string[] = [
   '    anchor_floor: str',
   '    deployment_id: str',
   '    building_id: str',
+  '    # the résumé is at the top right. most people start there',
   '    api_url: str',
   '    wifi_channel: int',
   '    wifi_interface: str',
@@ -340,6 +315,8 @@ export const HERO_CODE_RIGHT: string[] = [
   '    batch_max_size: int',
   '    buffer_path: str',
   '',
+  '    # type "signalwake" to turn the radar on',
+  '    # type "undo" and Education turns back into a paragraph',
   '    def validation_errors(self) -> list[str]:',
   '        errors: list[str] = []',
   '        for name in ("anchor_id", "anchor_floor", "building_id"):',
@@ -350,15 +327,17 @@ export const HERO_CODE_RIGHT: string[] = [
   '            errors.append("anchor_x must be finite")',
   '        if not 1 <= self.wifi_channel <= 196:',
   '            errors.append("wifi_channel out of bounds")',
-  '        if self.capture_strategy not in ("MOCK", "MONITOR", "AUTO"):',
-  '            errors.append("invalid capture_strategy")',
   '        return errors',
   '',
+  '    # type "bricksmith" and the name comes apart',
   '    def redacted_diagnostics(self) -> dict[str, Any]:',
   '        result = {f.name: getattr(self, f.name) for f in fields(self)}',
   '        result["demo_run_secret"] = "<redacted>"',
   '        return result',
   '',
+  '# type "sinai" to plant 17 crops',
+  '# type "tacitus" to mark every number on the page',
+  '# if you read this far, type "light"',
   'def load_config(env=None, config_file=None) -> EdgeConfig:',
   '    source: dict[str, Any] = _load_file(config_file) if config_file else {}',
   '    environment = env if env is not None else os.environ',

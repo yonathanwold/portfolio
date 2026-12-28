@@ -97,14 +97,14 @@ const BASE_MSGS: ChatMsg[] = [
     id: 'm1',
     role: 'user',
     author: 'Yonathan · Phone (LAN)',
-    time: '03:12 AM',
+    time: '02:12 PM',
     text: 'What should we plant outside right now based on today’s Arduino sensors? 14 families sharing raised beds.',
   },
   {
     id: 'm2',
     role: 'node',
     author: 'Sinai · Ollama qwen3.5:4b (local)',
-    time: '03:12 AM',
+    time: '02:12 PM',
     contextTag: 'Grounded in Uno R4 + Grove: 27.5°C · 37,188 lx · 1,008.9 hPa · 630 ppm eCO₂',
     text: 'Cross-referencing Coastal Recovery Zone (17 crops × 5 criteria) with live ground-level readings: prioritize Amaranth Greens (96%) for fast 30-day iron/folate and Sweet Potato (94%) for dense calories without fertilizer.',
     crops: ['amaranth', 'sweet-potato'],
@@ -112,7 +112,7 @@ const BASE_MSGS: ChatMsg[] = [
 ];
 
 const LIVE_DEMO_REPLY =
-  'Based on live Node 01 sensors (27.5°C, 37,188 lx, 1,008.9 hPa, 630 ppm eCO₂) and a <$2/day budget: Cowpea ranks #3 (88%) — nitrogen-fixing, handles low water (1.0–2.0 L/m²), and requires zero synthetic fertilizer. Pair with Amaranth Greens inside raised beds.';
+  'Based on live Node 01 sensors ({readings}) and a <$2/day budget: Cowpea ranks #3 (88%) — nitrogen-fixing, handles low water (1.0–2.0 L/m²), and requires zero synthetic fertilizer. Pair with Amaranth Greens inside raised beds.';
 
 function Spark({ data, color }: { data: number[]; color: string }) {
   const min = Math.min(...data);
@@ -186,11 +186,12 @@ export default function SinaiApp() {
     setDraft('');
     setTab('advisor');
     const replyId = `node-${Date.now()}`;
-    const ctxStr = `Uno R4 + Grove: ${latestTemp}°C · ${latestLight.toLocaleString()} lx · ${latestPress} hPa · ${latestEco2} ppm eCO₂`;
+    const readings = [`${latestTemp}°C`, `${latestLight.toLocaleString()} lx`, `${latestPress.toLocaleString()} hPa`, `${latestEco2} ppm eCO₂`];
+    const ctxStr = `Uno R4 + Grove: ${readings.join(' · ')}`;
 
     setMsgs((prev) => [
       ...prev.slice(-2),
-      { id: `usr-${Date.now()}`, role: 'user', author, time: '03:15 AM', text: q },
+      { id: `usr-${Date.now()}`, role: 'user', author, time: '02:15 PM', text: q },
     ]);
 
     setPipelineStage(`Reading Grove sensors (${ctxStr})…`);
@@ -201,8 +202,8 @@ export default function SinaiApp() {
     window.setTimeout(() => {
       setPipelineStage(null);
       const replyText =
-        fullReply ??
-        `Using live Node 01 readings (${latestTemp}°C, ${latestLight.toLocaleString()} lx, ${latestPress} hPa, ${latestEco2} ppm eCO₂) for ${region.name}: top match is ${rankedCrops[0].name} (${rankedCrops[0].score}%), followed by ${rankedCrops[1].name} (${rankedCrops[1].score}%) for balanced calories and protein.`;
+        fullReply?.replace('{readings}', readings.join(', ')) ??
+        `Using live Node 01 readings (${readings.join(', ')}) for ${region.name}: top match is ${rankedCrops[0].name} (${rankedCrops[0].score}%), followed by ${rankedCrops[1].name} (${rankedCrops[1].score}%) for balanced calories and protein.`;
 
       setMsgs((prev) => [
         ...prev,
@@ -210,7 +211,7 @@ export default function SinaiApp() {
           id: replyId,
           role: 'node',
           author: 'Sinai · Ollama qwen3.5:4b (local)',
-          time: '03:15 AM',
+          time: '02:15 PM',
           contextTag: `Grounded in ${ctxStr}`,
           text: '',
           streaming: true,
@@ -243,7 +244,7 @@ export default function SinaiApp() {
   return (
     <div className={`sn4-root${night ? ' is-night' : ''}`}>
       <div className="sn4-status-bar sn4-mono">
-        <span>ARDUINO UNO R4 WIFI + GROVE · PI LAN ON · NO INTERNET · &lt;$50 SETUP</span>
+        <span>ARDUINO UNO R4 WIFI + GROVE · PI LAN ON · NO INTERNET</span>
         <span>5 DISASTER REGIONS × 17 CROPS</span>
         <span>OLLAMA qwen3.5:4b · 3 DEVICES ON LAN</span>
       </div>

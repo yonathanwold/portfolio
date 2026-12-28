@@ -1,119 +1,113 @@
-import { useEffect, useRef, useState } from 'react';
-import { EXPERIENCE, type ExperienceItem, type ExperienceMetric } from '../data/portfolio';
+import { useEffect, useRef } from 'react';
+import { EXPERIENCE, NEXT_ROLE, type ExperienceItem, type ExperienceMetric } from '../data/portfolio';
+import { prefersReducedMotion } from '../lib/motion';
+import { SectionHeading } from './SectionHeading';
 
-function formatMetric(metric: ExperienceMetric, value: number) {
-  const rounded = Math.round(value);
-  const formatted = rounded >= 1000 ? rounded.toLocaleString('en-US') : String(rounded);
-  return `${metric.prefix ?? ''}${formatted}${metric.suffix ?? ''}`;
+const COUNT_MS = 900;
+const STAGGER_MS = 100;
+
+/** `progress` runs from 0 to 1. At 1 this is exactly the published figure. */
+function formatMetric({ prefix = '', from, target, suffix = '' }: ExperienceMetric, progress = 1) {
+  const at = (n: number) => Math.round(n * progress).toLocaleString('en-US');
+  return `${prefix}${from === undefined ? '' : `${at(from)}–`}${at(target)}${suffix}`;
 }
 
-function ExperienceBand({ item, isFirst }: { item: ExperienceItem; isFirst: boolean }) {
-  const ref = useRef<HTMLElement | null>(null);
-  const [values, setValues] = useState<number[]>(() =>
-    item.metrics.map((m) => m.target)
-  );
-  const hasAnimatedRef = useRef(false);
+type OnNumber = (el: HTMLElement) => void;
 
-  // Weighted 2,200ms staggered 0 -> target quartic ease-out roll-up
+function Metrics({ metrics, onNumber }: { metrics: ExperienceMetric[]; onNumber: OnNumber }) {
+  const rootRef = useRef<HTMLDListElement | null>(null);
+  const valueRefs = useRef<Array<HTMLSpanElement | null>>([]);
+
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const root = rootRef.current;
+    // Anything already on screen or above it keeps its final figures.
+    if (!root || prefersReducedMotion() || root.getBoundingClientRect().top < window.innerHeight) return;
 
-    if (el.getBoundingClientRect().top < 0) {
-      hasAnimatedRef.current = true;
-      return;
-    }
+    const paint = (elapsed: number) =>
+      metrics.forEach((metric, i) => {
+        const t = Math.min(1, Math.max(0, (elapsed - i * STAGGER_MS) / COUNT_MS));
+        const el = valueRefs.current[i];
+        if (el) el.textContent = formatMetric(metric, 1 - (1 - t) ** 4);
+      });
 
     let rafId = 0;
+    paint(0);
 
     const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries[0]?.isIntersecting || hasAnimatedRef.current) return;
-        hasAnimatedRef.current = true;
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
         observer.disconnect();
-
-        const duration = 2200;
         const start = performance.now();
-
-        const step = (now: number) => {
-          const elapsed = now - start;
-          const next = item.metrics.map((m, idx) => {
-            const delay = idx * 240;
-            const local = Math.min(1, Math.max(0, (elapsed - delay) / duration));
-            const eased = 1 - Math.pow(1 - local, 4);
-            return m.target * eased;
-          });
-          setValues(next);
-
-          if (elapsed < duration + item.metrics.length * 240 + 40) {
-            rafId = requestAnimationFrame(step);
-          } else {
-            setValues(item.metrics.map((m) => m.target));
-          }
+        const frame = (now: number) => {
+          paint(now - start);
+          if (now - start < COUNT_MS + metrics.length * STAGGER_MS) rafId = requestAnimationFrame(frame);
         };
-
-        setValues(item.metrics.map(() => 0));
-        rafId = requestAnimationFrame(step);
+        rafId = requestAnimationFrame(frame);
       },
-      { threshold: 0.22 }
+      { threshold: 0.3 }
     );
+    observer.observe(root);
 
-    observer.observe(el);
     return () => {
       observer.disconnect();
-      if (rafId) cancelAnimationFrame(rafId);
+      cancelAnimationFrame(rafId);
+      paint(Infinity);
     };
-  }, [item.metrics]);
+  }, [metrics]);
 
   return (
-    <article
-      ref={ref}
-      className={`exp-band exp-band--${item.theme}`}
-      aria-label={`${item.role} at ${item.organization}`}
-    >
-      <div className="exp-band__inner">
-        {isFirst && (
-          <div className="exp-band__section-bar">
-            <h2 className="exp-band__section-label">Experience</h2>
-            <span className="exp-band__section-meta">Internships &amp; research</span>
-          </div>
-        )}
-
-        <div className="exp-band__top">
-          <div className="exp-band__when">
-            <span className="mono">{item.period}</span>
-            <span>{item.location}</span>
-          </div>
-          <span className="exp-band__org-tag">{item.organization}</span>
+    <dl ref={rootRef} className="metrics">
+      {metrics.map((metric, i) => (
+        <div key={metric.label} className="metric">
+          <dt>{metric.label}</dt>
+          {/* An easter egg: clicking a number draws it, one dot for each. Selecting its text does not. */}
+          <dd onClick={(e) => { if (!getSelection()?.toString()) onNumber(e.currentTarget); }}>
+            {/* The hidden final figure holds the space and is what screen readers announce */}
+            <span className="metric__final">{formatMetric(metric)}</span>
+            <span className="metric__live" aria-hidden="true" ref={(el) => { valueRefs.current[i] = el; }}>
+              {formatMetric(metric)}
+            </span>
+          </dd>
         </div>
+      ))}
+    </dl>
+  );
+}
 
-        <h3 className="exp-band__role-display">{item.role}</h3>
-        <p className="exp-band__summary">{item.summary}</p>
-
-        <div className="exp-band__metrics">
-          {item.metrics.map((metric, idx) => (
-            <div key={metric.label} className="exp-metric">
-              <span className="exp-metric__val mono">
-                {formatMetric(metric, values[idx] ?? metric.target)}
-              </span>
-              <span className="exp-metric__lbl">{metric.label}</span>
-            </div>
-          ))}
-        </div>
-
-        <div className="exp-band__stack">{item.stack}</div>
+function Role({ item, onNumber }: { item: ExperienceItem; onNumber: OnNumber }) {
+  return (
+    <article className={`role band--${item.band}`} aria-label={`${item.role}, ${item.organization}`}>
+      <div className="role__who">
+        <h3 className="title">{item.role}</h3>
+        <p className="role__org">{item.organization}</p>
+        <p className="role__when">
+          {item.period}
+          <br />
+          {item.location}
+        </p>
+      </div>
+      <div className="role__what">
+        <p className="role__summary">{item.summary}</p>
+        <Metrics metrics={item.metrics} onNumber={onNumber} />
+        <p className="role__stack">{item.stack}</p>
       </div>
     </article>
   );
 }
 
-export function ExperienceSection() {
+export function ExperienceSection({ onNumber }: { onNumber: OnNumber }) {
   return (
     <section id="experience" className="experience" aria-label="Experience">
-      {EXPERIENCE.map((item, idx) => (
-        <ExperienceBand key={item.id} item={item} isFirst={idx === 0} />
+      <div className="experience__top band--linen">
+        <SectionHeading>Experience</SectionHeading>
+      </div>
+      {EXPERIENCE.map((item) => (
+        <Role key={item.id} item={item} onNumber={onNumber} />
       ))}
+      <div className="next-role band--linen">
+        <p className="title">{NEXT_ROLE.period}</p>
+        <p>{NEXT_ROLE.status}</p>
+      </div>
     </section>
   );
 }

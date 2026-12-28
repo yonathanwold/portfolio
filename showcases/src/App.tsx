@@ -5,9 +5,8 @@ import TacitusApp from './apps/TacitusApp';
 import SinaiApp from './apps/SinaiApp';
 import SeurantaApp from './apps/SeurantaApp';
 import BrickSmithApp from './apps/BrickSmithApp';
-import ComingSoonApp from './apps/ComingSoonApp';
 
-type AppId = 'signalwake' | 'seuranta' | 'mindweave' | 'tacitus' | 'sinai' | 'bricksmith' | 'coming-soon';
+type AppId = 'signalwake' | 'seuranta' | 'mindweave' | 'tacitus' | 'sinai' | 'bricksmith';
 
 const APPS: Array<{ id: AppId; label: string; key: string }> = [
   { id: 'signalwake', label: 'SignalWake', key: '1' },
@@ -16,7 +15,6 @@ const APPS: Array<{ id: AppId; label: string; key: string }> = [
   { id: 'tacitus', label: 'Tacitus', key: '4' },
   { id: 'sinai', label: 'Sinai', key: '5' },
   { id: 'bricksmith', label: 'BrickSmith', key: '6' },
-  { id: 'coming-soon', label: 'Coming Soon', key: '7' },
 ];
 
 function readInitialApp(): AppId {
@@ -65,7 +63,6 @@ export default function App() {
       {active === 'tacitus' && <TacitusApp />}
       {active === 'sinai' && <SinaiApp />}
       {active === 'bricksmith' && <BrickSmithApp />}
-      {active === 'coming-soon' && <ComingSoonApp />}
 
       {!hideSwitcher && (
         <nav className="sc-switcher" aria-label="Showcase selector">
