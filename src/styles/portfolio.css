@@ -1011,7 +1011,7 @@ button {
 
 .work__runway {
   /* About 450px of scrolling for each project on a laptop */
-  height: calc(100svh - var(--nav-h) + 400svh);
+  height: calc(100svh - var(--nav-h) + 470svh);
 }
 
 .work__stage {

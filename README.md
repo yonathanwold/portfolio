@@ -22,7 +22,7 @@ All copy, figures and links live in `src/data/portfolio.ts`.
 2. **About.** One headline on the left, two short paragraphs and links on the right. A text cursor highlights the headline once.
 3. **Education.** The section opens as a short paragraph beside an empty table. When it comes into view, a text cursor selects each fact, cuts it out and drops it into its row, then deletes the words that are left. It plays once, in under three seconds, and leaving the section finishes it. On phones the values are pasted straight into the table. Screen readers always get the finished table.
 4. **Experience.** One full-width band per role, with the job title as its heading. Metrics count up once and end on the exact figure.
-5. **Work.** The list opens in the middle with a few words beside each name, docks at the left, then steps through six projects as you scroll. The active name grows and shows a few words about the project. Each demo rises over the last one, and pointing at a name previews its demo. On phones the demo pins under the top bar and the list scrolls beneath it. Every name links to its GitHub repo, and some projects have a second link. A video is requested only when its project is on screen.
+5. **Work.** The list opens in the middle with a few words beside each name, docks at the left, then steps through seven projects as you scroll. The active name grows and shows a few words about the project. Each demo rises over the last one, and pointing at a name previews its demo. On phones the demo pins under the top bar and the list scrolls beneath it. Every name links to its GitHub repo, and some projects have a second link. A video is requested only when its project is on screen.
 6. **Contact.** A letter with blanks. Visitors fill in their name, company and topic, and it opens in their email app. Nothing is sent or stored by the site.
 
 ### Easter eggs
@@ -59,7 +59,7 @@ There are 15. The comments in the hero code mention all of them, and clicking a 
 
 ## Project demos
 
-Every demo in `public/visuals` is a screen recording, labeled by `clip` in `portfolio.ts`. Seuranta is recorded from [its own repo](https://github.com/yonathanwold/Seuranta), and the other five from the app demos in `showcases/`, which build separately from the site. SignalWake's demo loads real NEXRAD radar.
+Every demo in `public/visuals` is a screen recording, labeled by `clip` in `portfolio.ts`. Coldstart is recorded from [its live demo](https://yonathanwold.github.io/coldstart/), Seuranta from [its own repo](https://github.com/yonathanwold/Seuranta), and the other five from the app demos in `showcases/`, which build separately from the site. SignalWake's demo loads real NEXRAD radar.
 
 ```bash
 npm run showcases          # http://127.0.0.1:5174

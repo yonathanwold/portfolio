@@ -143,6 +143,20 @@ export const NEXT_ROLE = { period: 'Summer 2028', status: 'Looking for an intern
 
 export const PROJECTS: ProjectItem[] = [
   {
+    id: 'coldstart',
+    name: 'Coldstart',
+    tagline: 'GPS receiver that notices fakes',
+    summary:
+      'Takes raw radio, finds the GPS satellites in it and works out where the antenna was. It caught a real spoofing attack recorded in Norway about 25 seconds after it began, and runs entirely in the browser.',
+    stack: 'Rust, WebAssembly, TypeScript, Canvas, Vite',
+    image: '/visuals/coldstart.webp',
+    imageAlt: 'Coldstart map of a Norwegian village with red lines from the satellites to a position marked fake, and a panel that says somebody is faking this',
+    video: '/visuals/coldstart.mp4',
+    clip: 'Real screen recording of the app, playing a real attack',
+    githubUrl: 'https://github.com/yonathanwold/coldstart',
+    more: { label: 'Live demo', url: 'https://yonathanwold.github.io/coldstart/' },
+  },
+  {
     id: 'signalwake',
     name: 'SignalWake',
     tagline: 'Weather and hazard map',
