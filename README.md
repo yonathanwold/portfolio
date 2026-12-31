@@ -59,7 +59,28 @@ There are 15. The comments in the hero code mention all of them, and clicking a 
 
 ## Project demos
 
-Every demo in `public/visuals` is a screen recording, labeled by `clip` in `portfolio.ts`. Coldstart is recorded from [its live demo](https://yonathanwold.github.io/coldstart/), Seuranta from [its own repo](https://github.com/yonathanwold/Seuranta), and the other five from the app demos in `showcases/`, which build separately from the site. SignalWake's demo loads real NEXRAD radar.
+Every recording and still in `public/visuals` has a visible provenance caption next to it, supplied by `clip` in `portfolio.ts`.
+
+| Project | Recording provenance |
+| --- | --- |
+| Coldstart | The actual [app](https://yonathanwold.github.io/coldstart/) playing a recorded spoofing test. See its README for detection limits and AI attribution. |
+| Seuranta | The [project app](https://github.com/yonathanwold/Seuranta) in Simulation mode, with simulated devices and planned anchors. |
+| SignalWake | **Concept demo** from the separate [`showcases/`](showcases/) app. Alerts, operator actions, rail exposure, and scores are illustrative, alongside radar imagery. |
+| MindWeave | **Concept demo** from the separate showcase app, with illustrative graph data. The project source is private. |
+| Sinai | **Concept demo** from the separate showcase app, with illustrative sensor readings and advice. Hardware integration lives in the project repo. |
+| Tacitus | **Concept demo** from the separate showcase app, with illustrative claims and citations. The project repo contains the Express backend and source-verification workflow. |
+| BrickSmith | **Concept demo** from the separate showcase app. The project repo implements eight curated preset builds. |
+
+The showcase apps build separately from this site. They illustrate planned interfaces and sample workflows. The showcase runner keeps a concept-demo notice visible even when its selector is hidden. MindWeave's still and silent WebM were recaptured from the updated showcase on 2026-12-31 with the unsupported test-count labels removed.
+
+## Project evidence and attribution
+
+MindWeave and SignalWake were developed with AI assistance. Yonathan designed the projects, tested them, and reviewed code commits. AI helped write and explain the code.
+
+- MindWeave's source is private. Its project summary uses conservative feature wording, and the prior unsupported property-test total has been removed.
+- [SignalWake replay evidence](https://github.com/yonathanwold/SignalWake/blob/main/docs/replay-evidence.md) describes shipped temporal behavior and the scope of an isolated synthetic SQLite query experiment.
+
+Run the showcase apps with:
 
 ```bash
 npm run showcases          # http://127.0.0.1:5174

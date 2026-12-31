@@ -1042,6 +1042,13 @@ button {
   transition: color 300ms ease, height 460ms var(--ease);
 }
 
+@media (min-width: 901px) {
+  button.project {
+    display: flex;
+    align-items: flex-start;
+  }
+}
+
 /* Before the list docks, each name has its few words beside it */
 .work__stage:not(.is-docked) .project {
   width: calc(var(--gutter) + var(--open-width, 0px) + 20px);

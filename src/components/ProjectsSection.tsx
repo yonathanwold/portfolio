@@ -18,7 +18,7 @@ export function ProjectsSection() {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const mediaRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
-  const rowRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const rowRefs = useRef<Array<HTMLAnchorElement | HTMLButtonElement | null>>([]);
   const nameRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const introRefs = useRef<Array<HTMLSpanElement | null>>([]);
 
@@ -129,14 +129,16 @@ export function ProjectsSection() {
                 />
               ))}
               {/* The list holds the real links. This makes the demo clickable too. */}
-              <a
-                className="work__media-link"
-                href={active.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                tabIndex={-1}
-                aria-hidden="true"
-              />
+              {active.githubUrl && (
+                <a
+                  className="work__media-link"
+                  href={active.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                />
+              )}
             </div>
             <div className="work__caption">
               <p className="work__clip">{active.clip}</p>
@@ -144,10 +146,12 @@ export function ProjectsSection() {
               <p className="work__stack">{active.stack}</p>
               {/* For the mouse. With the keyboard, the same links follow each name in the list. */}
               <div className="work__links">
-                <a className="link" href={active.githubUrl} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-label={`${active.name} on GitHub`}>
-                  <span>GitHub</span>
-                  <ArrowUpRightIcon />
-                </a>
+                {active.githubUrl ? (
+                  <a className="link" href={active.githubUrl} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-label={`${active.name} on GitHub`}>
+                    <span>GitHub</span>
+                    <ArrowUpRightIcon />
+                  </a>
+                ) : <span>Private project</span>}
                 {active.more && (
                   <a className="link" href={active.more.url} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-label={`${active.name}: ${active.more.label}`}>
                     <span>{active.more.label}</span>
@@ -159,53 +163,58 @@ export function ProjectsSection() {
           </div>
 
           <ul ref={listRef} className="work__list">
-            {PROJECTS.map((project, i) => (
-              <li key={project.id}>
-                <a
-                  ref={(el) => { rowRefs.current[i] = el; }}
-                  href={project.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`project fill${i === activeIdx ? ' is-active' : ''}`}
-                  onFocus={(e) => followFocus(e.currentTarget, i)}
-                  // A name under the mouse previews its demo. The page does not move.
-                  onPointerEnter={(e) => {
-                    if (e.pointerType === 'mouse' && docked && !window.matchMedia(STACKED).matches) show(i);
-                  }}
-                  onPointerLeave={(e) => {
-                    if (e.pointerType === 'mouse') show(scrolledRef.current);
-                  }}
-                >
-                  <span className="project__name">
-                    <span ref={(el) => { nameRefs.current[i] = el; }}>{project.name}</span>
-                    <span className="project__repo">
-                      GitHub
-                      <ArrowUpRightIcon />
-                    </span>
-                  </span>
-                  <span ref={(el) => { introRefs.current[i] = el; }} className="project__intro" aria-hidden="true">
-                    {project.tagline}
-                  </span>
-                  <span className="project__tagline">{project.tagline}</span>
-                  <span className="project__summary">{project.summary}</span>
-                  <span className="project__stack">{project.stack}</span>
-                  <span className="project__clip">{project.clip}</span>
-                </a>
-                {project.more && (
-                  <a
-                    className="project__more link"
-                    href={project.more.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${project.name}: ${project.more.label}`}
+            {PROJECTS.map((project, i) => {
+              const ProjectControl = project.githubUrl ? 'a' : 'button';
+              return (
+                <li key={project.id}>
+                  <ProjectControl
+                    ref={(el: HTMLAnchorElement | HTMLButtonElement | null) => { rowRefs.current[i] = el; }}
+                    href={project.githubUrl}
+                    type={project.githubUrl ? undefined : 'button'}
+                    target={project.githubUrl ? '_blank' : undefined}
+                    rel={project.githubUrl ? 'noopener noreferrer' : undefined}
+                    className={`project fill${i === activeIdx ? ' is-active' : ''}`}
+                    onClick={() => { if (!project.githubUrl) show(i); }}
                     onFocus={(e) => followFocus(e.currentTarget, i)}
+                    // A name under the mouse previews its demo. The page does not move.
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === 'mouse' && docked && !window.matchMedia(STACKED).matches) show(i);
+                    }}
+                    onPointerLeave={(e) => {
+                      if (e.pointerType === 'mouse') show(scrolledRef.current);
+                    }}
                   >
-                    <span>{project.more.label}</span>
-                    <ArrowUpRightIcon />
-                  </a>
-                )}
-              </li>
-            ))}
+                    <span className="project__name">
+                      <span ref={(el) => { nameRefs.current[i] = el; }}>{project.name}</span>
+                      <span className="project__repo">
+                        {project.githubUrl ? 'GitHub' : 'Private project'}
+                        {project.githubUrl && <ArrowUpRightIcon />}
+                      </span>
+                    </span>
+                    <span ref={(el) => { introRefs.current[i] = el; }} className="project__intro" aria-hidden="true">
+                      {project.tagline}
+                    </span>
+                    <span className="project__tagline">{project.tagline}</span>
+                    <span className="project__summary">{project.summary}</span>
+                    <span className="project__stack">{project.stack}</span>
+                    <span className="project__clip">{project.clip}</span>
+                  </ProjectControl>
+                  {project.more && (
+                    <a
+                      className="project__more link"
+                      href={project.more.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${project.name}: ${project.more.label}`}
+                      onFocus={(e) => followFocus(e.currentTarget, i)}
+                    >
+                      <span>{project.more.label}</span>
+                      <ArrowUpRightIcon />
+                    </a>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       </div>

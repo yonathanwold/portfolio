@@ -13,7 +13,7 @@ export interface ProjectItem {
   clip: string;
   /** Enlarges a recording whose text is small, toward its right edge. */
   zoom?: number;
-  githubUrl: string;
+  githubUrl?: string;
   /** A second page about the project. */
   more?: { label: string; url: string };
 }
@@ -161,12 +161,12 @@ export const PROJECTS: ProjectItem[] = [
     name: 'SignalWake',
     tagline: 'Weather and hazard map',
     summary:
-      'Replays NWS, USGS, NOAA and FEMA data as it was known at any past time, so a late 2 p.m. warning stays out of a 1 p.m. view. Traces exposed ports and rail lines with graph algorithms.',
+      'AI-assisted hazard map with bounded historical replay. Late-arriving observations stay out of earlier views. I designed the project, tested it and reviewed the code commits. AI helped write and explain the code.',
     stack: 'Python, FastAPI, PostGIS, Next.js, MapLibre GL',
     image: '/visuals/signalwake.webp',
     imageAlt: 'SignalWake map with radar, a flood warning polygon, an exposed rail route and an exposure score',
     video: '/visuals/signalwake.mp4',
-    clip: 'Real screen recording of the app demo',
+    clip: 'Concept demo — separate showcase app with illustrative alerts and exposure scores',
     githubUrl: 'https://github.com/yonathanwold/SignalWake',
     more: { label: 'Architecture', url: 'https://github.com/yonathanwold/SignalWake/blob/main/docs/architecture.md' },
   },
@@ -180,20 +180,20 @@ export const PROJECTS: ProjectItem[] = [
     image: '/visuals/seuranta.webp',
     imageAlt: 'Seuranta app with a 3D floor of a classroom building, four online anchors and the position of a tracked device',
     video: '/visuals/seuranta.mp4',
-    clip: 'Real screen recording of the app demo',
+    clip: 'App recording — Simulation mode with simulated devices and planned anchors',
     githubUrl: 'https://github.com/yonathanwold/Seuranta',
   },
   {
     id: 'sinai',
     name: 'Sinai',
-    tagline: 'Offline edge AI crop advisor, GW Hacks',
+    tagline: 'Offline edge AI crop advisor, Reboot the Earth',
     summary:
       'Built with a team. Recommends crops offline from live Arduino readings and a local model on a Raspberry Pi.',
     stack: 'Arduino Uno R4, Raspberry Pi, FastAPI, Python, Ollama',
     image: '/visuals/sinai.webp',
     imageAlt: 'Sinai crop advisor with live sensor readings, a chat feed and ranked crops',
     video: '/visuals/sinai.mp4',
-    clip: 'Real screen recording of the app demo',
+    clip: 'Concept demo — separate showcase app with illustrative sensor readings and advice',
     githubUrl: 'https://github.com/yonathanwold/Sinai',
     more: { label: 'Devpost', url: 'https://devpost.com/software/sinai' },
   },
@@ -202,14 +202,13 @@ export const PROJECTS: ProjectItem[] = [
     name: 'MindWeave',
     tagline: 'Local-first Rust knowledge graph for Windows',
     summary:
-      'Connects projects, skills, notes and documents in one offline knowledge graph. I wrote the Rust and SQLite backend and tested it with 356 property-test cases and fresh-install restores.',
+      'Offline Windows knowledge graph with a Rust and SQLite backend and property-based tests. I designed the project, tested it and reviewed the code commits. AI helped write and explain the code.',
     stack: 'Rust, Tauri 2, React, TypeScript, SQLite/FTS5',
-    image: '/visuals/mindweave.webp',
-    imageAlt: 'MindWeave graph linking projects, evidence and Markdown notes',
-    video: '/visuals/mindweave.mp4',
-    clip: 'Real screen recording of the app demo',
+    image: '/visuals/mindweave.png',
+    imageAlt: 'MindWeave concept showcase with illustrative graph data and notes',
+    video: '/visuals/mindweave.webm',
+    clip: 'Concept demo — separate showcase app with illustrative graph data',
     zoom: 1.164,
-    githubUrl: 'https://github.com/yonathanwold/MindWeave',
   },
   {
     id: 'tacitus',
@@ -221,7 +220,7 @@ export const PROJECTS: ProjectItem[] = [
     image: '/visuals/tacitus.webp',
     imageAlt: 'Tacitus comparing a company filing against a press statement, with a cited chronology',
     video: '/visuals/tacitus.mp4',
-    clip: 'Real screen recording of the app demo',
+    clip: 'Concept demo — separate showcase app with illustrative claims and citations',
     githubUrl: 'https://github.com/yonathanwold/Tacitus',
     more: { label: 'Devpost', url: 'https://devpost.com/software/tacitus' },
   },
@@ -235,8 +234,8 @@ export const PROJECTS: ProjectItem[] = [
     image: '/visuals/bricksmith.webp',
     imageAlt: 'BrickSmith studio showing a 72-piece delta jet and its parts list',
     video: '/visuals/bricksmith.mp4',
-    clip: 'Real screen recording of the app demo',
-    githubUrl: 'https://github.com/yonathanwold/BricksmithV2',
+    clip: 'Concept demo — separate showcase app. Project repo contains eight preset builds',
+    githubUrl: 'https://github.com/yonathanwold/Bricksmith',
     more: { label: 'LeoCAD bridge', url: 'https://github.com/yonathanwold/LegoProject' },
   },
 ];

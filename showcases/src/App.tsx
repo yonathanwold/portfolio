@@ -57,6 +57,7 @@ export default function App() {
 
   return (
     <>
+      <div className="sc-provenance" role="note">Concept demo · separate showcase implementation · illustrative data</div>
       {active === 'signalwake' && <SignalWakeApp />}
       {active === 'seuranta' && <SeurantaApp />}
       {active === 'mindweave' && <MindWeaveApp />}
