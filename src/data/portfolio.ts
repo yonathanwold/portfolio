@@ -229,7 +229,7 @@ export const PROJECTS: ProjectItem[] = [
     name: 'BrickSmith',
     tagline: '3D brick studio linked with LeoCAD',
     summary:
-      'Shows a brick model in 3D with its BrickLink parts list and step-by-step instructions. A companion generator turns a prompt and an image into an LDraw model that opens in LeoCAD.',
+      'Shows a brick model in 3D with its BrickLink parts list and step-by-step instructions. A generator I made, with a teammate’s help, turns a prompt and an image into an LDraw model that opens in LeoCAD.',
     stack: 'React, TypeScript, Three.js, LDraw, LeoCAD',
     image: '/visuals/bricksmith.webp',
     imageAlt: 'BrickSmith studio showing a 72-piece delta jet and its parts list',
