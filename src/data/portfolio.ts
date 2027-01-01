@@ -62,7 +62,7 @@ export const ABOUT = {
   headline: 'I build software for hazard maps, indoor positioning and compliance.',
   paragraphs: [
     'I’m a Computer Science and Computational and Data Sciences double major at George Mason University. In 2026 I interned at SecureIT, where I rebuilt a FedRAMP compliance platform on AWS, and at ABRB Consulting, where I built a pipeline that turns emails and meeting notes into CRM records. I also do undergraduate research at WittLab.',
-    'Outside of work I build things that deal with the physical world: indoor positioning from Wi-Fi signal strength, crop advice with no internet, and weather and hazard maps. I’m interested in how complex systems are designed, how they fail and how to make them more reliable.',
+    'Outside of work I build things that deal with the physical world: indoor positioning from Bluetooth signal strength, crop advice with no internet, and weather and hazard maps. I’m interested in how complex systems are designed, how they fail and how to make them more reliable.',
   ],
 } as const;
 
@@ -175,7 +175,7 @@ export const PROJECTS: ProjectItem[] = [
     name: 'Seuranta',
     tagline: 'Distributed indoor positioning, VTHacks',
     summary:
-      'Locates devices indoors from Wi-Fi signal strength with four Raspberry Pi nodes. I built our team’s live 3D building view, which drops delayed or wrong-floor updates.',
+      'Locates devices indoors from Bluetooth signal strength with four Raspberry Pi nodes. I built our team’s live 3D building view, which drops delayed or wrong-floor updates.',
     stack: 'Python, FastAPI, React, Three.js, WebSockets, Raspberry Pi',
     image: '/visuals/seuranta.webp',
     imageAlt: 'Seuranta app with a 3D floor of a classroom building, four online anchors and the position of a tracked device',
