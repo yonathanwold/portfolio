@@ -64,14 +64,14 @@ Every recording and still in `public/visuals` has a visible provenance caption n
 | Project | Recording provenance |
 | --- | --- |
 | Coldstart | The actual [app](https://yonathanwold.github.io/coldstart/) playing a recorded spoofing test. See its README for detection limits and AI attribution. |
-| Seuranta | The [project app](https://github.com/yonathanwold/Seuranta) in Simulation mode, with simulated devices and planned anchors. |
-| SignalWake | **Concept demo** from the separate [`showcases/`](showcases/) app. Alerts, operator actions, rail exposure, and scores are illustrative, alongside radar imagery. |
-| MindWeave | **Concept demo** from the separate showcase app, with illustrative graph data. The project source is private. |
+| Seuranta | The new version, with simulated people and sensors. Its code is on the way to the [project repo](https://github.com/yonathanwold/Seuranta). |
+| SignalWake | The new version, replaying Hurricane Helene from public records. Its code is on the way to the [project repo](https://github.com/yonathanwold/SignalWake). |
+| MindWeave | The new version, with an example notebook. The project source is private. |
 | Sinai | **Concept demo** from the separate showcase app, with illustrative sensor readings and advice. Hardware integration lives in the project repo. |
-| Tacitus | **Concept demo** from the separate showcase app, with illustrative claims and citations. The project repo contains the Express backend and source-verification workflow. |
-| BrickSmith | **Concept demo** from the separate showcase app. The project repo implements eight curated preset builds. |
+| Tacitus | A later remake built on public safety rulings, separate from the HooHacks team app in the linked repo. Its code is on the way to GitHub. |
+| BrickSmith | The new version, building one of its example models. Its code is on the way to the [project repo](https://github.com/yonathanwold/Bricksmith). |
 
-The showcase apps build separately from this site. They illustrate planned interfaces and sample workflows. The showcase runner keeps a concept-demo notice visible even when its selector is hidden. MindWeave's still and silent WebM were recaptured from the updated showcase on 2026-12-31 with the unsupported test-count labels removed.
+The [showcase apps](showcases/) build separately from this site. They illustrate planned interfaces and sample workflows, and only Sinai still uses one here. The showcase runner keeps a concept-demo notice visible even when its selector is hidden.
 
 ## Project evidence and attribution
 
