@@ -67,11 +67,11 @@ Every recording and still in `public/visuals` has a visible provenance caption n
 | Seuranta | The new version, with simulated people and sensors. Its code is on the way to the [project repo](https://github.com/yonathanwold/Seuranta). |
 | SignalWake | The new version, replaying Hurricane Helene from public records. Its code is on the way to the [project repo](https://github.com/yonathanwold/SignalWake). |
 | MindWeave | The new version, with an example notebook. The project source is private. |
-| Sinai | **Concept demo** from the separate showcase app, with illustrative sensor readings and advice. Hardware integration lives in the project repo. |
+| Sinai | A later remake that simulates planting after real disasters, built on the hackathon idea. The harvests are simulated. Its code is on the way to the [project repo](https://github.com/yonathanwold/Sinai). |
 | Tacitus | A later remake built on public safety rulings, separate from the HooHacks team app in the linked repo. Its code is on the way to GitHub. |
 | BrickSmith | The new version, building one of its example models. Its code is on the way to the [project repo](https://github.com/yonathanwold/Bricksmith). |
 
-The [showcase apps](showcases/) build separately from this site. They illustrate planned interfaces and sample workflows, and only Sinai still uses one here. The showcase runner keeps a concept-demo notice visible even when its selector is hidden.
+The [showcase apps](showcases/) build separately from this site. They illustrate planned interfaces and sample workflows, and this site no longer uses their recordings. The showcase runner keeps a concept-demo notice visible even when its selector is hidden.
 
 ## Project evidence and attribution
 
